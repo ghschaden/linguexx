@@ -108,7 +108,7 @@ get. What changed on 2026-08-30 is what a patch would have to overcome, not
 what would justify one. The family evidence does not supply that document;
 it shows only that nobody has been bothered enough to hook the other
 command. Until such a document turns up the behaviour is documented rather
-than changed: see the manual's "Notes and limitations" (§10), which tells
+than changed: see the manual's "Notes and limitations" (§11), which tells
 the reader to put the examples outside the minipage if the numbering
 matters. If one does turn up, note that the compatibility argument above
 binds only `[langsci]`, so "change it everywhere" and "change it except

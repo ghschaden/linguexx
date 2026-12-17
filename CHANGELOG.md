@@ -36,6 +36,9 @@ version string.
   polyglossia, which right-to-left documents need. The examples
   themselves are unchanged; a document with a left-to-right main language
   keeps the warning it had, which is true there.
+- Manual: a new section 10 introduces the companion project
+  `pandoc-linguexx`, which converts a linguexx document to LibreOffice
+  Writer or Word with live example numbers, and back.
 
 ## 1.5
 Fixes first, then changes to what existing documents print, then new

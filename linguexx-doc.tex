@@ -3576,6 +3576,45 @@ like are very welcome. That is the missing evidence, and no amount of
 validation substitutes for it.
 
 % ===========================================================================
+\section{Word processors: \pkg{pandoc-linguexx}}\label{sec:pandoc}
+% ===========================================================================
+
+A journal, a co-author or a publisher may want a word-processor file. The
+companion project \pkg{pandoc-linguexx},
+\url{https://github.com/ghschaden/pandoc-linguexx}, converts a document
+written with \pkg{linguexx} to LibreOffice Writer or Word without retyping
+the examples:
+\begin{verbatim}
+linguexx2odt paper.tex -o paper.odt
+linguexx2odt paper.tex --to docx -o paper.docx
+\end{verbatim}
+The prose, sections, footnotes and citations are converted by
+\textsf{pandoc}. Each example becomes a borderless table with one word per
+cell, so the gloss tiers stay aligned. Its number is a live field, which in
+Word is a \texttt{SEQ} field: insert an example in the word processor and
+every later one renumbers, and \cs{ref}s, converted to cross-reference
+fields, follow. Everything is set in named styles (\texttt{LxLeipzig},
+\texttt{LxJudgment}, \dots), so the examples of a whole document can be
+restyled at once. The input is the dot syntax of section~\ref{sec:examples}
+and the glosses of section~\ref{sec:glosses}, \cs{CommonGloss}, \cs{lpzg},
+judgments and \cs{exannot} included; what is not converted is listed in
+the project's README.
+
+The same project goes the other way and beyond. \texttt{docx2linguexx} and
+\texttt{odt2linguexx} turn such a file, edited in the word processor, back
+into a \pkg{linguexx} document, for the examples that one of its tools
+made. A Writer extension and an OnlyOffice add-in turn a few typed lines
+--- object language, gloss, quoted translation --- into the same numbered
+example inside the word processor, with no \LaTeX{} involved.
+
+Two limits come with tables. Column widths are computed from font metrics
+at conversion time, and the place where a wide example breaks into bands is
+fixed then: after a change of font or page width, convert again from the
+\texttt{.tex} rather than repairing the file by hand. And the result is a
+word-processor document, not a tagged PDF: nothing of
+section~\ref{sec:tagging} carries over.
+
+% ===========================================================================
 \section{Notes and limitations}\label{sec:notes}
 % ===========================================================================
 
