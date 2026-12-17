@@ -265,9 +265,10 @@ def a_verb_dot_ua(p: Page):
 
     The text is typeset by \scantokens long after the collector read it, so
     the run's place in the tree is asserted rather than assumed: between
-    its own example's sentinel and the next example's label.  Only \verb
-    gets a Code element; \Verb and \lstinline get none outside an example
-    either, which is their packages' business, not this one's.
+    its own example's sentinel and the next example's label.  A run gets
+    a Code element exactly when the same command's run does in prose:
+    \verb always, \Verb since fancyvrb 5.0, \lstinline not yet -- their
+    packages' business, not this one's.
     """
     r = []
     r.append(verapdf_compliant(p.path))
@@ -283,10 +284,16 @@ def a_verb_dot_ua(p: Page):
         r.append(check(-1 < i < j < k,
                        f"{payload!r} is tagged inside its example, after "
                        f"{sent} and before {nxt}"))
+    # Which of the three get a Code element is the toolchain's (fancyvrb 5.0
+    # began tagging \Verb), so the prose line after the examples says.
     code = re.findall(r"Code<[^>]*>\(inline\)\s*\"([^\"]*)\"", out)
-    r.append(check(code == ["uv_%$#{}"],
-                   f"\\verb's run is a Code element, as in prose (got "
-                   f"{code})"))
+    twin = {"pv": "uv_%$#{}", "pf␣x": "uf␣x", "pl_1": "ul_1"}
+    prose = [c for c in code if c in twin]
+    r.append(check("pv" in prose and
+                   [c for c in code if c not in twin]
+                   == [twin[c] for c in prose],
+                   f"each run is a Code element exactly when the same "
+                   f"command's is in prose, \\verb's always (got {code})"))
     return r
 
 
