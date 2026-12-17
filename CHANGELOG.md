@@ -3,7 +3,7 @@
 All notable changes to `linguexx`. Versions refer to the `\ProvidesPackage`
 version string.
 
-## Unreleased
+## 1.5.1
 - Fixed: `\counterwithout{ExNo}{chapter}`, which a document ported from
   linguex writes to number its examples through the book, stripped the
   parentheses from the example numbers and from `\ref` ("1" instead of
