@@ -66,6 +66,15 @@ VERSION_AT = {
 MACHINE = re.compile(r"~/texlive|texlive/20\d\d/bin|/home/\w+|x86_64-linux"
                      r"|/usr/bin/\w*tex\b|\.zshrc|\.bashrc|\.emacs\.d")
 
+#: `git commit`, with any of git's own options before the subcommand.  The
+#: ones that take a separate value are named, so that `git --no-pager log
+#: commit` is not read as a commit.
+_VAL = r"""(?:"[^"]*"|'[^']*'|[^\s"'])+"""
+COMMIT = re.compile(
+    r"(?:^|[\s;&|(])git(?:\s+(?:-[Cc]|--(?:git-dir|work-tree|namespace"
+    rf"|super-prefix|config-env|attr-source))\s+{_VAL}|\s+-{_VAL})*"
+    r"\s+commit(?=[\s;&|)]|$)")
+
 #: What a turn sounds like when it hands work back.  Deliberately about
 #: DELIVERY, not about progress: "I fixed the brace" ends a turn, "next I
 #: will fix the brace" does not, and a guard that cannot tell them apart
@@ -281,7 +290,7 @@ def pre_tool(ev):
         return 0
     cmd = str(inp.get("command", ""))
     guard_release_bash(cmd)
-    if not re.search(r"(^|[;&|]|\s)git\s+(-C\s+\S+\s+)?commit(\s|$)", cmd):
+    if not COMMIT.search(cmd):
         return 0
     if "LXX_SKIP_GATE=1" in cmd:
         return 0

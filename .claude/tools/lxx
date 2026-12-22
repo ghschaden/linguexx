@@ -26,6 +26,7 @@ what they point at, so the next step can be a targeted read.
 """
 
 import argparse
+import concurrent.futures
 import hashlib
 import os
 import re
@@ -455,9 +456,7 @@ def page_words(pdf: Path):
 
 
 def cmd_text(a):
-    cmd = ["pdftotext"]
-    if a.layout:
-        cmd.append("-layout")
+    cmd = ["pdftotext", "-layout"]
     if a.page:
         cmd += ["-f", str(a.page), "-l", str(a.last or a.page)]
     cmd += [str(a.pdf), "-"]
@@ -948,20 +947,26 @@ def cmd_verify(a):
     # machine and another one on a push.  --quick drops the manual alone,
     # which is the slow half.
     rt = runtests()
-    for name in rt.DOCUMENTS:
-        if a.quick and name == "manual":
-            continue
+
+    def document(name):
         t0 = time.time()
         # into BUILD, so a failure can be looked at with `lxx log/png/struct`
         # instead of rebuilt by hand.
         results = rt.run_document(name, outdir=BUILD / f"doc-{name}")
+        return name, results, time.time() - t0
+
+    names = [n for n in rt.DOCUMENTS if not (a.quick and n == "manual")]
+    with concurrent.futures.ThreadPoolExecutor(
+            max_workers=a.jobs or rt.DEFAULT_JOBS) as pool:
+        built = list(pool.map(document, names))
+    for name, results, dt in built:
         # One line per check, not one per document: ua-demo's veraPDF
         # verdict and its label depths ARE the gate on this file, and a
         # gate that reports only "it built" is one nobody can read the
         # evidence of.  The time goes on the first line, where the build is.
         for i, (good, d) in enumerate(results):
             steps.append((good, f"{name}: {d}",
-                          time.time() - t0 if i == 0 else 0))
+                          dt if i == 0 else 0))
             ok &= good
 
     print()
@@ -1103,7 +1108,6 @@ def main():
     p.add_argument("-p", "--page", type=int)
     p.add_argument("-l", "--last", type=int)
     p.add_argument("-g", "--grep")
-    p.add_argument("--layout", action="store_true", default=True)
     p.set_defaults(fn=cmd_text)
 
     p = sub.add_parser("words", help="word boxes with coordinates")

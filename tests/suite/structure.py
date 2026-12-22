@@ -26,9 +26,16 @@ def _qdf(pdf: Path):
         raise AssertionError(
             "qpdf is not on PATH: the structure tree's attribute classes "
             "cannot be read (no poppler tool unpacks them)")
-    return subprocess.run(
+    r = subprocess.run(
         ["qpdf", "--qdf", "--object-streams=disable", str(pdf), "-"],
-        capture_output=True).stdout.decode("latin-1")
+        capture_output=True)
+    # 3 is "succeeded with warnings".  Anything else must not come back as
+    # text: "no Formula" and "marked content balances" hold of an empty string.
+    if r.returncode not in (0, 3) or not r.stdout:
+        raise AssertionError(
+            f"qpdf could not read {pdf.name}: rc={r.returncode} "
+            f"stderr={r.stderr[:300].decode(errors='replace')!r}")
+    return r.stdout.decode("latin-1")
 
 
 def struct_ol_classes(pdf: Path):
@@ -479,12 +486,10 @@ def painted_marked_content(raw: bytes):
     without paint are skipped, and with them the object streams.
     """
     paint = {b"S", b"s", b"f", b"F", b"f*", b"B", b"B*", b"b", b"b*"}
-    token = re.compile(rb"/[^\s/<>\[\]()]+|\((?:\\.|[^\\)])*\)|<<.*?>>"
-                       rb"|<[0-9A-Fa-f\s]*>|\[|\]|[^\s/<>\[\]()]+", re.S)
     out = []
     for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", raw, re.S):
         stack, operands = [], []
-        for t in token.findall(m.group(1)):
+        for t in _MC_TOKEN.findall(m.group(1)):
             if t in (b"BDC", b"BMC"):
                 # /Tag BMC, or /Tag <<props>> BDC, or /Tag /Props BDC
                 names = [o for o in operands[-2:] if o.startswith(b"/")]

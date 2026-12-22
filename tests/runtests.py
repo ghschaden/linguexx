@@ -2,7 +2,7 @@
 r"""
 linguexx regression suite.
 
-Compiles every case in cases/ under every engine and checks assertions
+Compiles every case in this directory under every engine and checks assertions
 against the RENDERED GEOMETRY of the resulting PDF, not merely against the
 exit status.  This matters: every real bug found during development of this
 package compiled with zero errors and was visible only in the coordinates
@@ -29,7 +29,7 @@ examples, which are not test cases and still have to build.  --documents
 builds them and validates examples/ua-demo.pdf with veraPDF, which is the
 pre-delivery gate of CLAUDE.md -- and which, until that flag existed, only
 ever ran on the author's machine.  It is opt-in because the manual costs
-about a minute; CI passes it, and tooling_integrity checks that CI still
+about half a minute; CI passes it, and tooling_integrity checks that CI still
 does.
 
 Usage:
@@ -340,12 +340,8 @@ REQUIRED_TOOLS = {
 REPO = Path(__file__).parent.parent
 WORKFLOW = REPO / ".github" / "workflows" / "ci.yml"
 GITLAB_CI = REPO / ".gitlab-ci.yml"
-CASES = Path(__file__).parent / "cases"
-if not CASES.is_dir():                       # flat layout: cases beside the script
-    CASES = Path(__file__).parent
-STY = Path(__file__).parent / "linguexx.sty"
-if not STY.exists():                          # repo layout: sty at the root
-    STY = Path(__file__).parent.parent / "linguexx.sty"
+CASES = Path(__file__).parent
+STY = REPO / "linguexx.sty"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 # After the sys.path line above, hence E402: runtests.py is loaded by PATH as
@@ -372,9 +368,10 @@ from suite.structure import struct_ol_classes  # noqa: E402,F401
 
 
 #: Case files that are deliberately NOT assertion-driven: the two smoke
-#: tests the Makefile builds under all three engines, whose only assertion
-#: is that they compile.  Listed here so that the integrity check below can
-#: tell them apart from a case file whose assertions were forgotten.
+#: tests, two broad documents whose only assertion is that they compile (and
+#: the marked-content balance every build is checked for).  Listed here so
+#: that the integrity check below can tell them apart from a case file whose
+#: assertions were forgotten.
 SMOKE_ONLY = {"linguexx-test", "linguexx-test-gb4e"}
 
 
@@ -470,7 +467,7 @@ def d_ua_demo(pdf: Path):
 #: Building IS the assertion for three of them.  That is not a low bar: the
 #: manual is the only document that exercises the package as a reader meets
 #: it -- every option, both front-ends, the whole of the glossing code, over
-#: 3000 lines -- and nothing in cases/ is remotely that long.
+#: 3000 lines -- and no case is remotely that long.
 #:
 #: One engine each, and deliberately not a matrix: the engine matrix belongs
 #: to the cases, where `ua`, `langsci-ua`, `exannot-ua` and `tagged` run the
@@ -623,12 +620,12 @@ def suite_integrity():
     """
     problems = []
     on_disk = discover_cases()
-    known = set(ASSERTIONS) | set(EXPECT_ERROR)
+    known = set(ASSERTIONS) | set(EXPECT_ERROR) | SMOKE_ONLY
     for name in sorted(set(ASSERTIONS) & set(EXPECT_ERROR)):
         problems.append(
             f"{name} is in both ASSERTIONS and EXPECT_ERROR; a case either "
             f"compiles and is asserted on, or fails with a known error.")
-    for name in sorted(on_disk - known - SMOKE_ONLY):
+    for name in sorted(on_disk - known):
         problems.append(
             f"{name}.tex has no ASSERTIONS entry, so it is never run. "
             f"Add an assertion function, or list it in SMOKE_ONLY if it is "
@@ -663,6 +660,7 @@ def suite_integrity():
     problems.extend(manual_listing_problems())
     problems.extend(tooling_integrity())
     problems.extend(expect_error_selftest())
+    problems.extend(qdf_selftest())
     return problems
 
 
@@ -815,7 +813,17 @@ def expect_error_selftest():
     return problems
 
 
-def run_case(name: str, engine: str, verbose: bool):
+def qdf_selftest():
+    """A file qpdf cannot read must raise, not read as a PDF without defects."""
+    try:
+        marked_content_balance(Path(__file__))
+    except AssertionError:
+        return []
+    return ["marked_content_balance() accepts a file that is not a PDF, so a "
+            "failing qpdf would read as a clean result."]
+
+
+def run_case(name: str, engine: str):
     """Compile one case under one engine and run its assertions."""
     src = CASES / f"{name}.tex"
     if not src.is_file():
@@ -908,7 +916,7 @@ def run_case(name: str, engine: str, verbose: bool):
         # that cannot name the engine can only shrug at the difference.
         page.engine = engine
         try:
-            results = ASSERTIONS[name](page)
+            results = [] if name in SMOKE_ONLY else ASSERTIONS[name](page)
             # The one check every build gets, whatever its case asserts:
             # marked content that does not balance is a defect in any PDF,
             # and nothing else in the suite sees it -- veraPDF passed such
@@ -942,8 +950,8 @@ def main():
     ap.add_argument("--documents", action="store_true",
                     help="also build the manual and the shipped examples, "
                          "and validate ua-demo with veraPDF (see DOCUMENTS); "
-                         "CI passes this, and the manual costs about a "
-                         "minute, which is why it is opt-in")
+                         "CI passes this, and the manual costs about "
+                         "half a minute, which is why it is opt-in")
     ap.add_argument("--dev", action="store_true",
                     help="run pdflatex-dev, xelatex-dev and lualatex-dev "
                          "(the pre-release kernel); never a green stamp, "
@@ -966,7 +974,7 @@ def main():
         return 2
 
     engines = args.engine or ENGINES
-    names = sorted(set(ASSERTIONS) | set(EXPECT_ERROR))
+    names = sorted(set(ASSERTIONS) | set(EXPECT_ERROR) | SMOKE_ONLY)
     if args.filter:
         names = [n for n in names if args.filter in n]
     # -k filters the documents too, so `-k manual --documents` is a way to
@@ -1014,15 +1022,13 @@ def main():
     # the engine, pdftotext, pdfinfo, qpdf, veraPDF -- so the interpreter
     # lock is released for almost the whole of a case, and threads keep the
     # results as ordinary objects instead of pickling them back.
-    jobs = max(1, args.jobs)
-    if jobs > 1 and len(units) > 1:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
-            futures = {pool.submit(run_case, n, e, args.verbose): (e, n)
-                       for e, n in units}
-            done = {futures[f]: f.result()
-                    for f in concurrent.futures.as_completed(futures)}
-    else:
-        done = {(e, n): run_case(n, e, args.verbose) for e, n in units}
+    # The documents share the pool and go in first: they are the longest
+    # jobs, and one started last would run on alone.
+    with concurrent.futures.ThreadPoolExecutor(
+            max_workers=max(1, args.jobs)) as pool:
+        doc_jobs = {n: pool.submit(run_document, n) for n in doc_names}
+        case_jobs = {(e, n): pool.submit(run_case, n, e) for e, n in units}
+    done = {key: f.result() for key, f in case_jobs.items()}
 
     for engine, engine_names in plan:
         if engine_names is None:
@@ -1052,13 +1058,13 @@ def main():
             if bad and key not in KNOWN_XFAIL:
                 failed_cases.append(key)
 
-    # The documents last: they are the slowest part of the run and the one
-    # whose failure is least likely to be diagnosed from the line above it.
+    # The documents are reported last: theirs is the failure least likely to
+    # be diagnosed from the line above it.
     doc_total = doc_passed = 0
     if doc_names:
         print("\n=== documents ===")
         for name in doc_names:
-            results = run_document(name)
+            results = doc_jobs[name].result()
             ok = sum(1 for good, _ in results if good)
             doc_total += len(results)
             doc_passed += ok

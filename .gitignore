@@ -21,7 +21,6 @@
 *.html
 
 # test scratch
-tests/cases/
 __pycache__/
 *.pyc
 # rendered baseline of nominal-capture.sh (regenerable, and large)

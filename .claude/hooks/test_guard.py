@@ -5,7 +5,8 @@
 
 Each case is one PreToolUse event and the verdict it must get: 2 (refused)
 or 0 (let through); then which finished commands earn a green stamp
-(earns_stamp, called directly, so the real stamp is never written).  The
+(earns_stamp, called directly, so the real stamp is never written), and
+which ones the commit gate takes for a commit.  The
 release switch is tested in a scratch state directory (LXX_GUARD_STATE),
 never the real one.
 """
@@ -143,6 +144,19 @@ def stamp_cases():
     ]
 
 
+def commit_cases():
+    """COMMIT: which commands the commit gate looks at.  The pattern alone:
+    the gate's verdict depends on the real stamp."""
+    return [(cmd, True) for cmd in (
+        "git commit -m x", "git add -A && git commit", "git commit; ls",
+        "git -C /x commit", "git -c user.name=x commit",
+        "git -c user.name='A B' commit -m x", "git --no-pager commit",
+        "git --git-dir=/x/.git --work-tree /x commit --amend")
+    ] + [(cmd, False) for cmd in (
+        "git log", "git --no-pager log commit", "git commit-tree HEAD",
+        "git show HEAD:commit", "git -c a=b log --grep commit")]
+
+
 def guard_module():
     spec = importlib.util.spec_from_file_location("lxx_guard", GUARD)
     mod = importlib.util.module_from_spec(spec)
@@ -178,6 +192,8 @@ def main():
     g = guard_module()
     for name, cmd, out, want in stamp_cases():
         fails += report(f"stamp: {name}", g.earns_stamp(cmd, out), want)
+    for cmd, want in commit_cases():
+        fails += report(f"commit: {cmd}", bool(g.COMMIT.search(cmd)), want)
     print("all guard cases pass" if not fails else f"{fails} FAILED")
     return 1 if fails else 0
 

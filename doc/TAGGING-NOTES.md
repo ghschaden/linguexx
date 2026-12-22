@@ -61,8 +61,8 @@ Two failure modes appeared under the 2023 `latex-lab` "block" testphase:
 
 ## Verified
 
-- `analyze.py` (bundled) walks the structure tree and scans every
-  content stream: **0 text operations outside marked content** on all
+- A script since removed (`lxx struct`, `show-pdf-tags` and veraPDF do
+  its job now) walked the structure tree and scanned every content stream: **0 text operations outside marked content** on all
   three engines, for plain examples, sub-levels, judgments, glosses,
   `alt`/`altg`, `exsource`, `exe`/`xlist`, page-straddling examples,
   examples in footnotes, and `[legacy]` mode.

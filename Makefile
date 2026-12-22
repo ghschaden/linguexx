@@ -1,8 +1,6 @@
 # linguexx: the things that are done to the package as a whole.
 #
-# The test suite has its own Makefile in tests/ (the smoke-test battery);
-# this one is about the package: check it, test it, build the manual, and
-# assemble the CTAN upload.
+# Check it, test it, build the manual, and assemble the CTAN upload.
 #
 #   make check     the version strings agree everywhere they are stated
 #   make lint      ruff over the Python that checks the package

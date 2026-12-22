@@ -31,8 +31,8 @@ lines in `.gitignore`. (This paragraph used to say the whole directory was
 untracked, which cost a harness fix its commit until `git ls-files` was
 asked.) It wraps the tools below so that a debugging loop costs one
 command and a few lines instead of a 40 kB log. It never restates an
-assertion: it loads `tests/runtests.py` BY PATH and reads ten names off
-it — `CASE_TIMEOUT`, `DEFAULT_PASSES`, `DEV_ENV`, `DOCUMENTS`,
+assertion: it loads `tests/runtests.py` BY PATH and reads eleven names off
+it — `CASE_TIMEOUT`, `DEFAULT_JOBS`, `DEFAULT_PASSES`, `DEV_ENV`, `DOCUMENTS`,
 `engine_command`, `PASSES`, `run_document`, `struct_has_formula`,
 `struct_lbl_depths`, `struct_ol_classes` — so nothing here can drift away from the suite. Those
 are a CONTRACT: several are re-exports that this file alone does not call,
@@ -49,8 +49,8 @@ bulk is in `tests/suite/` — `pdf.py` (words and boxes), `geometry.py`
 `check.py` (the assertion protocol) and `assertions/` grouped by subject,
 with `ASSERTIONS` itself in `assertions/__init__.py`. Two things stayed
 behind deliberately and must: `tooling_integrity` reads `__doc__`, and the
-path constants are `Path(__file__).parent` including the flat-layout
-fallback — one directory deeper, both mean something else.
+path constants are `Path(__file__).parent` — one directory deeper, both
+mean something else.
 
 Adding a module there means adding it to git IN THE SAME COMMIT: the
 `commit-msg` hook exports the INDEX with `git checkout-index`, so an
