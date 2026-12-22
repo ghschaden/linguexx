@@ -1577,7 +1577,12 @@
 
 \ExplSyntaxOn
 \tl_new:N \l__lx_body_tl
+\tl_new:N \l__lx_body_grp_tl            % the brace group being read
 \tl_new:N \l__lx_body_tmp_tl
+%% The body at brace depth 0 is a \tl_build_...: appending to a plain token
+%% list copies all of it, for every token.  Between \lx_body_collect:N and
+%% \lx@runbody it may only be appended to, not read.
+\cs_generate_variant:Nn \tl_build_put_right:Nn { Ne }
 \seq_new:N \l__lx_body_stack_seq
 \int_new:N \l__lx_body_env_int
 \int_new:N \l__lx_body_grp_int
@@ -1602,7 +1607,8 @@
 \cs_new_protected:Npn \lx_body_collect:N #1
   {
     \cs_gset_eq:NN \lx@body@cont #1
-    \tl_clear:N \l__lx_body_tl
+    \tl_build_begin:N \l__lx_body_tl
+    \tl_clear:N \l__lx_body_grp_tl
     \seq_clear:N \l__lx_body_stack_seq
     \int_zero:N \l__lx_body_env_int
     \int_zero:N \l__lx_body_grp_int
@@ -1618,13 +1624,18 @@
       {
         \int_case:nnF { "##3 }
           {
-            { 1 } { \seq_push:NV \l__lx_body_stack_seq \l__lx_body_tl
-                    \tl_clear:N \l__lx_body_tl }
+            { 1 } { \seq_push:NV \l__lx_body_stack_seq \l__lx_body_grp_tl
+                    \tl_clear:N \l__lx_body_grp_tl }
             { 2 } { \seq_pop:NNTF \l__lx_body_stack_seq \l__lx_body_tmp_tl
                       {
                         \tl_put_right:Ne \l__lx_body_tmp_tl
-                          { { \exp_not:V \l__lx_body_tl } }
-                        \tl_set_eq:NN \l__lx_body_tl \l__lx_body_tmp_tl
+                          { { \exp_not:V \l__lx_body_grp_tl } }
+                        \tl_set_eq:NN \l__lx_body_grp_tl \l__lx_body_tmp_tl
+                        \seq_if_empty:NT \l__lx_body_stack_seq
+                          {
+                            \__lx_body_keep:n { \exp_not:V \l__lx_body_grp_tl }
+                            \tl_clear:N \l__lx_body_grp_tl
+                          }
                       }
                       { \peek_analysis_map_break:n
                           { \lx@body@info{group~end}\lx@runbody \egroup } }
@@ -1635,7 +1646,7 @@
               { \int_compare_p:nNn {##2} = { -1 } }
               { \seq_if_empty_p:N \l__lx_body_stack_seq }
               { \__lx_body_cs:n {##1} }
-              { \tl_put_right:Ne \l__lx_body_tl {##1} }
+              { \__lx_body_put:n {##1} }
           }
       }
   }
@@ -1697,7 +1708,14 @@
 %%    tree, the rest of the document nested inside the last example.  It
 %%    was caught by struct_label_depths, not by any rendering assertion.
 \cs_new_protected:Npn \__lx_body_keep:n #1
-  { \tl_put_right:Ne \l__lx_body_tl {#1} }
+  { \tl_build_put_right:Ne \l__lx_body_tl {#1} }
+%% any other token, at any brace depth
+\cs_new_protected:Npn \__lx_body_put:n #1
+  {
+    \seq_if_empty:NTF \l__lx_body_stack_seq
+      { \__lx_body_keep:n {#1} }
+      { \tl_put_right:Ne \l__lx_body_grp_tl {#1} }
+  }
 \cs_new_protected:Npn \__lx_body_open:Nn #1#2
   { \int_incr:N #1 \__lx_body_keep:n {#2} }
 %% #3 is what the log calls the token, #4 the token itself, put back into
@@ -1900,7 +1918,7 @@
     \use:e
       {
         \group_end:
-        \tl_put_right:Nn \exp_not:N \l__lx_body_tl
+        \tl_build_put_right:Nn \exp_not:N \l__lx_body_tl
           {
             \exp_not:N \lx@verb@rescan
               {
@@ -1937,7 +1955,10 @@
     \group_end:
   }
 \cs_new_protected:Npn \lx@runbody
-  { \exp_args:NV \lx@body@cont \l__lx_body_tl }
+  {
+    \tl_build_end:N \l__lx_body_tl
+    \exp_args:NV \lx@body@cont \l__lx_body_tl
+  }
 \ExplSyntaxOff
 
 \def\lx@body@info#1{%
@@ -6989,12 +7010,15 @@
 %% Compiled clean, of course.  With \q_nil after it the argument is not a
 %% lone group any more and the braces stay; it is taken off again below.
 \tl_new:N \l__lx_gl_line_tl
-\tl_new:N \l__lx_gl_annot_head_tl
-\cs_new_protected:Npn \__lx_gl_annot_split:w #1 \exannot #2 \q_stop
+%% #1 the line, which must contain \exannot and keeps what is before it;
+%% #2 gets the annotation call.  \CommonGloss splits its rows with it too.
+\cs_new_protected:Npn \__lx_annot_split:NN #1#2
+  { \exp_after:wN \__lx_annot_split:w #1 \q_nil \q_stop #1 #2 }
+\cs_new_protected:Npn \__lx_annot_split:w #1 \exannot #2 \q_stop #3#4
   {
-    \tl_set:Nn \l__lx_gl_annot_head_tl {#1}
-    \tl_set:Nn \l__lx_gl_annot_tl { \exannot #2 }
-    \tl_remove_once:Nn \l__lx_gl_annot_tl { \q_nil }
+    \tl_set:Nn #3 {#1}
+    \tl_set:Nn #4 { \exannot #2 }
+    \tl_remove_once:Nn #4 { \q_nil }
   }
 \cs_new_protected:Npn \__lx_gl_annot_lift:N #1
   {
@@ -7006,8 +7030,7 @@
         %% shred the author's annotation into gloss columns as well.
         \int_compare:nNnF { \l__lx_gl_ntiers_int } = { 1 }
           { \msg_error:nn { linguexx } { annot-in-gloss } }
-        \exp_after:wN \__lx_gl_annot_split:w #1 \q_nil \q_stop
-        \tl_set_eq:NN #1 \l__lx_gl_annot_head_tl
+        \__lx_annot_split:NN #1 \l__lx_gl_annot_tl
       }
   }
 %% \hfill, not \hfil: the gloss paragraph is \raggedright, so \rightskip is
@@ -7582,17 +7605,18 @@
   }
 \cs_new_protected:Npn \__lx_gl_rtl_cellend:
   { \sys_if_engine_xetex:T { \tex_endL:D } }
-\cs_new_protected:Npn \__lx_gl_rtl_textbegin:n #1
+\cs_new_protected:Npn \__lx_rtl_textbegin:
   {
-    \__lx_gl_tier_if_rtl:nT {#1}
-      {
-        \sys_if_engine_xetex:TF
-          { \tex_beginR:D }
-          { \sys_if_engine_luatex:T { \tex_textdir:D TRT ~ } }
-      }
+    \sys_if_engine_xetex:TF
+      { \tex_beginR:D }
+      { \sys_if_engine_luatex:T { \tex_textdir:D TRT ~ } }
   }
+\cs_new_protected:Npn \__lx_rtl_textend:
+  { \sys_if_engine_xetex:T { \tex_endR:D } }
+\cs_new_protected:Npn \__lx_gl_rtl_textbegin:n #1
+  { \__lx_gl_tier_if_rtl:nT {#1} { \__lx_rtl_textbegin: } }
 \cs_new_protected:Npn \__lx_gl_rtl_textend:n #1
-  { \sys_if_engine_xetex:T { \__lx_gl_tier_if_rtl:nT {#1} { \tex_endR:D } } }
+  { \__lx_gl_tier_if_rtl:nT {#1} { \__lx_rtl_textend: } }
 %% XeTeX writes a right-to-left word's glyphs in visual order, so the word
 %% carries its logical text.  Purified: what is spoken is the text, not the
 %% font commands around it.  A right-to-left word, not only a word of a
@@ -8161,13 +8185,6 @@
 %% \exannot: everything from it to the end of the row is the annotation
 %% call, lifted before the row is split into cells (its argument is prose
 %% with spaces in it -- see \__lx_gl_annot_lift:N for the same reasoning).
-%% \q_nil keeps a lone brace group from losing its braces, as there.
-\cs_new_protected:Npn \__lx_cg_annot_split:w #1 \exannot #2 \q__lx_cg_stop
-  {
-    \tl_set:Nn \l__lx_cg_row_tl {#1}
-    \tl_set:Nn \l__lx_cg_annot_tl { \exannot #2 }
-    \tl_remove_once:Nn \l__lx_cg_annot_tl { \q_nil }
-  }
 \cs_new_protected:Npn \__lx_cg_row:n #1
   {
     \int_compare:nNnF { \g__lx_cg_ngloss_int } = { 0 }
@@ -8177,10 +8194,7 @@
     \tl_set:Nn \l__lx_cg_row_tl {#1}
     \tl_clear:N \l__lx_cg_annot_tl
     \tl_if_in:NnT \l__lx_cg_row_tl { \exannot }
-      {
-        \exp_after:wN \__lx_cg_annot_split:w \l__lx_cg_row_tl
-          \q_nil \q__lx_cg_stop
-      }
+      { \__lx_annot_split:NN \l__lx_cg_row_tl \l__lx_cg_annot_tl }
     %% the row through the example's own judgment scanner: marks, "*(",
     %% and a \label skipped and kept for replay
     \tl_put_right:Nn \l__lx_cg_row_tl { \q__lx_cg_stop }
@@ -8556,20 +8570,9 @@
   }
 \cs_generate_variant:Nn \__lx_cg_tier_if_rtl:nTF { v }
 \cs_new_protected:Npn \__lx_cg_textbegin:n #1
-  {
-    \__lx_cg_tier_if_rtl:vTF { g__lx_cg_tier_#1_tl }
-      {
-        \sys_if_engine_xetex:TF
-          { \tex_beginR:D }
-          { \sys_if_engine_luatex:T { \tex_textdir:D TRT ~ } }
-      }
-      { }
-  }
+  { \__lx_cg_tier_if_rtl:vTF { g__lx_cg_tier_#1_tl } { \__lx_rtl_textbegin: } { } }
 \cs_new_protected:Npn \__lx_cg_textend:n #1
-  {
-    \sys_if_engine_xetex:T
-      { \__lx_cg_tier_if_rtl:vTF { g__lx_cg_tier_#1_tl } { \tex_endR:D } { } }
-  }
+  { \__lx_cg_tier_if_rtl:vTF { g__lx_cg_tier_#1_tl } { \__lx_rtl_textend: } { } }
 %% A word of an undeclared tier gets its text too when it is right to left
 %% (\__lx_gl_rtl_mcbegin:n).
 \cs_new_protected:Npn \__lx_cg_mc_actual:

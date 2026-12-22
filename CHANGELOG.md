@@ -19,6 +19,8 @@ version string.
   or when one had a custom label, `\ex.[(X)]`.
 - Fixed: `\refrange` printed parentheses where the document had set other
   brackets with `\ExLBr` and `\ExRBr`.
+- Faster: a very long dot-syntax example (hundreds of words) is read in
+  less time. Ordinary examples take as long as before.
 
 ## 1.5.1
 - Fixed: `\counterwithout{ExNo}{chapter}`, which a document ported from
