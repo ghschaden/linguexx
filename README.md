@@ -51,7 +51,8 @@ into the PDF structure tree as genuine, accessible objects:
   who cannot see it;
 - Leipzig category abbreviations carry their expansion (`\lpzg{sg}` → `/E`
   "singular"), so they are spoken in full while the page still shows SG, and
-  `\lpzglist` prints the list of those actually used, as a tagged list;
+  `\lpzglist` prints the list of those actually used, as a tagged list, to
+  which `\lpzglist[links]` links every abbreviation;
 - cross-references are links, and reach the tree as `Link` elements with their
   annotation under them: `\ref` as always, and with it `\Next`, `\Last` and
   the rest of the relative references, which link to the example they name

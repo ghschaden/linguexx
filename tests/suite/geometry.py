@@ -7,6 +7,7 @@ coordinates.
 """
 
 import subprocess
+from collections import Counter
 from pathlib import Path
 
 def _render_gray(pdf: Path, dpi: int, page: int = 1):
@@ -120,6 +121,23 @@ def glyph_ink(pdf: Path, w, dpi=600):
     if not rows:
         raise AssertionError(f"no ink in the box of {w!r}")
     return (max(rows) - min(rows) + 1) / s, dark / (s * s)
+
+
+def ink_colour(pdf: Path, w, dpi=300):
+    """The (r, g, b) most of the ink inside word `w` on page 1 has."""
+    s = dpi / 72.0
+    ppm = subprocess.run(
+        ["pdftoppm", "-r", str(dpi), "-f", "1", "-l", "1",
+         "-x", str(int(w.x0 * s)), "-y", str(int(w.y0 * s)),
+         "-W", str(int((w.x1 - w.x0) * s) + 1),
+         "-H", str(int((w.y1 - w.y0) * s) + 1), str(pdf)],
+        capture_output=True, check=True).stdout
+    px = ppm.split(b"\n", 3)[3]
+    ink = Counter(tuple(px[i:i + 3]) for i in range(0, len(px) - 2, 3))
+    del ink[255, 255, 255]
+    if not ink:
+        raise AssertionError(f"no ink in the box of {w!r}")
+    return ink.most_common(1)[0][0]
 
 
 def stroke_width(pdf: Path, x0, x1, y0, y1, dpi=1200):

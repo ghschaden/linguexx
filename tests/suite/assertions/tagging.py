@@ -7,14 +7,15 @@ built with check(), which is the whole protocol.
 
 import re
 import subprocess
+from collections import Counter
 
 from suite.check import check, warning_body
 from suite.geometry import (
-    glyph_ink, ink_bbox,
+    glyph_ink, ink_bbox, ink_colour,
 )
 from suite.pdf import (
     _band_lines,
-    TOL, Page, inflated,
+    TOL, Page, dest_page, inflated, link_targets,
 )
 from suite.structure import (
     struct_alts, struct_elems,
@@ -957,7 +958,103 @@ def a_lpzglist(p: Page):
     tail = _band_lines(p, custom.y1, max(w.y1 for w in p.words) + 1)
     r.append(check(bool(tail) and " ".join(w.text for w in tail[0]) == "sg = singular",
                    f"format= drives the entry: {tail[0] if tail else None}"))
+    r.append(check("was asked for links, but hyperref is not" in
+                   " ".join(p.log.split()),
+                   "links without hyperref is reported"))
     return r
+
+
+def _lpzg_links(p: Page):
+    """Counter of (key, page its anchor is on) over the \\lpzg links.
+
+    An anchor is named by its key in hex.  pdflatex hexes the UTF-8 bytes
+    one by one, so a key outside ASCII comes back doubly encoded there.
+    """
+    found = Counter()
+    for name in link_targets(p.raw):
+        if name.startswith("lpzg."):
+            key = bytes.fromhex(name[5:]).decode()
+            try:
+                key = key.encode("latin-1").decode()
+            except UnicodeError:
+                pass
+            found[key, dest_page(p.path, name)] += 1
+    return found
+
+
+def _link_borders(p: Page):
+    """Counter of the border colours, as (r, g, b), of all annotations."""
+    return Counter(tuple(round(float(x)) for x in m.split())
+                   for m in re.findall(r"/C\s*\[([\d. ]+)\]",
+                                       inflated(p.raw).decode("latin-1")))
+
+
+def a_lpzglinks_ua(p: Page):
+    r"""\lpzglist[links]: each piece of a label links to its own entry.
+
+    The links are read out of the file, with the page each one lands on: a
+    missing destination is not an error, so a link that merely exists
+    proves nothing.  The counts are exact because the places with NO link
+    are half the claim: the contents line and the running head (either
+    would make a second link to erg), the list's own labels (every key),
+    and a key the list leaves out (nowhere).
+    """
+    r = verapdf_gate(p.path, "linked abbreviations")
+    want = Counter({(k, 2): 1 for k in (
+        "erg", "3", "pst", "m", "pl", "f", "du", "f\u00e9m", "10", "prs",
+        "dat", "gen")})
+    want["sg", 2] = 2       # 3sg.pst and nowhere.sg
+    want["acc", 2] = 2      # one in each alternative of the \altg
+    want["loc", 3] = 1      # ignored by the first list, so in the second
+    got = _lpzg_links(p)
+    r.append(check(got == want,
+                   f"each piece links to its entry, and nothing else does; "
+                   f"missing {dict(want - got)}, extra {dict(got - want)}"))
+    # the second list prints every key again and must not anchor it again
+    keys = re.findall(r"\\lx@lpzg@dest\{([^{}]*)\}", p.aux)
+    r.append(check(len(keys) == 16 and len(set(keys)) == 16,
+                   f"16 keys are anchored, each of them once; got {keys}"))
+    # taken apart for the links, the label still reads as one word
+    texts = [w.text for w in p.words]
+    after = texts[texts.index("LKPLAIN") + 1]
+    r.append(check(after == "3sg.pst",
+                   f"a linked label extracts as written; got {after!r}"))
+    # lpzgcolor is theirs alone: the contents line, a link too, stays blue
+    label = p.words[texts.index("LKPLAIN") + 1]
+    toc = p.words[texts.index("LKHEAD")]     # the contents come first
+    for word, want_rgb, what in ((label, (255, 0, 0), "an abbreviation"),
+                                 (toc, (0, 0, 255), "the contents line")):
+        rgb = ink_colour(p.path, word)
+        r.append(check(rgb == want_rgb,
+                       f"{what} is set in {want_rgb}; got {rgb}"))
+    borders = _link_borders(p)
+    n = sum(want.values())
+    r.append(check(borders[1, 0, 1] == n,
+                   f"lpzgbordercolor reaches the {n} abbreviation links and "
+                   f"no other; got {dict(borders)}"))
+    r.append(check("Abbreviation list out of date" in p.first_log,
+                   "the first pass asks for a rerun"))
+    r.append(check("Abbreviation list out of date" not in p.log,
+                   "the converged run does not"))
+    return r
+
+
+def a_lpzglinks_beamer(p: Page):
+    r"""In a frame the anchors go on the slide that shows the list.
+
+    The list stands after two \pause: it is typeset on slides 3 to 5 and
+    seen on slide 5.  erg is used in the section title only, which beamer
+    prints in the contents and the headline inside links of its own: a
+    link there would be one inside another.
+    """
+    got = _lpzg_links(p)
+    want = Counter({("3", 5): 1, ("sg", 5): 1, ("prs", 5): 1})
+    return [check(got == want,
+                  f"links land on the slide that shows the list, and none "
+                  f"sits in beamer's navigation; got {dict(got)}"),
+            check(_link_borders(p)[1, 0, 1] == 3,
+                  f"lpzgbordercolor reaches the three links; "
+                  f"got {dict(_link_borders(p))}")]
 
 
 def a_lpzg_mod(p: Page):

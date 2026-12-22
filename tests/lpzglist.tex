@@ -32,7 +32,8 @@ Prose: \lpzg{obv} and \lpzg{fém} and \lpzg{NOWHERE}.  \lpzgadd{voc}
 
 INLINELIST \lpzglist[style=inline,sort=false,title={},ignore={3,def,nom}]
 
+% links without hyperref: a warning, and the list as if not asked for
 CUSTOMLIST
-\lpzglist[format={\item[\textsc{#1}] = #2},
+\lpzglist[links,format={\item[\textsc{#1}] = #2},
           ignore={3,acc,def,f\'em,nom,obv,pl,prs,pst,voc}]
 \end{document}

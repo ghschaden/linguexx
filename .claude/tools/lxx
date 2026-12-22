@@ -329,7 +329,8 @@ def build(src: Path, engine, passes=None, outdir=None, quiet=False,
             proc = subprocess.run(
                 [rt.engine_command(engine), "-interaction=nonstopmode",
                  "-halt-on-error", src.name],
-                cwd=out, capture_output=True, text=True, timeout=rt.CASE_TIMEOUT,
+                cwd=out, capture_output=True, text=True, errors="replace",
+                timeout=rt.CASE_TIMEOUT,
                 env=env)
             rc = proc.returncode
         except subprocess.TimeoutExpired:

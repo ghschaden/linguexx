@@ -46,6 +46,10 @@
 % ``What \ref prints'' in the [langsci] section.
 \ExParenRefs
 \usepackage[colorlinks,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+% The manual shows the linked abbreviations on itself: every \lpzg leads to
+% the list in the section on \lpzglist.
+\hypersetup{lpzgcolor=teal}
+\lpzglistsetup{links}
 
 % A manual about macros is mostly prose carrying unbreakable \texttt runs:
 % \cs{DeclareJudgment}\marg{command}\marg{mark} is one ~200pt token with no
@@ -1232,6 +1236,7 @@ ignore & Comma list of labels to leave out. \\
 add & Comma list of labels to include in this list only (unlike
   \cs{lpzgadd}, which registers a label for every list). \\
 unexplained & \texttt{omit} (the default) or \texttt{keep}; see above. \\
+links & Link the abbreviations in the text to this list; see below. \\
 title & A heading for the list; none by default. \\
 titlestyle & The one-argument command that sets the heading, by default
   \cs{lpzglisttitle} (\cs{section*} where that exists). \\
@@ -1257,6 +1262,47 @@ which the \texttt{list} style calls with an \cs{item} and the
 \texttt{inline} style without one; redefine it with \cs{renewcommand} to
 change every list at once. The label column of the \texttt{list} style is
 as wide as the widest abbreviation in it.
+
+\subsubsection*{Links to the list}
+With \pkg{hyperref} loaded, \opt{links} makes every abbreviation set with
+\cs{lpzg} a link to its entry in the list:
+
+\begin{code}
+\lpzglist[links]
+\end{code}
+
+\noindent A compound label is linked piece by piece: in
+\cs{lpzg}\marg{3sg.pst}, \textsc{3}, \textsc{sg} and \textsc{pst} each lead
+to their own entry. Abbreviations inside \cs{altn} and \cs{altg} are linked
+as well. An abbreviation the list leaves out is printed without a link, and
+so is one in a table of contents or in a running head. If
+several lists have \opt{links}, an abbreviation leads to the first of them
+that explains it. The links take one more run to appear.
+
+They look like the document's other internal links unless you give them a
+colour of their own. \opt{lpzgcolor} and \opt{lpzgbordercolor} are options
+of \cs{hypersetup}, to be used once both packages are loaded, and work as
+\pkg{hyperref}'s \opt{citecolor} and \opt{citebordercolor} do: the first
+colours the text under \opt{colorlinks}, the second the frame without it.
+This manual has the links turned on, in teal, so every abbreviation in the
+example below leads to the list in section~\ref{sec:lpzglist}:
+
+\begin{code}
+% in the preamble, after hyperref and linguexx
+\hypersetup{colorlinks, lpzgcolor=teal}
+\lpzglistsetup{links}
+% in the text
+\exg. Ich sah \altg{den Mann}{die Frau}.\\
+      I see.\lpzg{1sg.pst} \altg{the.\lpzg{acc} man}{the.\lpzg{acc} woman}\\
+\glt `I saw the man\,/\,the woman.'
+\end{code}
+
+\rendered
+\exg. Ich sah \altg{den Mann}{die Frau}.\\
+      I see.\lpzg{1sg.pst} \altg{the.\lpzg{acc} man}{the.\lpzg{acc} woman}\\
+\glt `I saw the man\,/\,the woman.'
+
+\afterex
 
 \subsection{Checking the abbreviations: \cs{lpzgcheck}}
 \label{sec:lpzgcheck}
@@ -4036,7 +4082,7 @@ exe, xlist & \pkg{gb4e}-compatible batch and sub-level environments (package opt
 \textbackslash GlossTransMinWidth & Below this the side position is abandoned and the translation set underneath, with a warning (\texttt{6em}). \\
 \textbackslash lpzg\marg{abbr} & Gloss abbreviation in small caps, with spoken expansion when tagged (section~\ref{sec:leipzig}). \\
 \textbackslash SetLeipzig\allowbreak\marg{abbr}\marg{expansion} & Add or override a Leipzig abbreviation expansion. \\
-\textbackslash lpzglist\oarg{keys} & List of the abbreviations the document uses, each with its full form (section~\ref{sec:lpzglist}). Keys: \opt{style}, \opt{sort}, \opt{include}, \opt{ignore}, \opt{add}, \opt{unexplained}, \opt{title}, \opt{titlestyle}, \opt{sep}, \opt{itemsep}, \opt{format}. \\
+\textbackslash lpzglist\oarg{keys} & List of the abbreviations the document uses, each with its full form (section~\ref{sec:lpzglist}). Keys: \opt{style}, \opt{sort}, \opt{include}, \opt{ignore}, \opt{add}, \opt{unexplained}, \opt{links}, \opt{title}, \opt{titlestyle}, \opt{sep}, \opt{itemsep}, \opt{format}. \\
 \textbackslash lpzglistsetup\marg{keys} & The same keys, for every list. \\
 \textbackslash lpzgcheck\marg{keys} & Consistency checks on the abbreviations: \opt{unknown} (on by default), \opt{unused}, \opt{ignore} (section~\ref{sec:lpzgcheck}). \\
 \textbackslash ag. \dots\ \textbackslash fg. & Glossed sub-example: \cs{a.}\,\dots\,\cs{f.} followed by \cs{gll}. A shorthand whose name another package already owns is left to it (section~\ref{sec:notes}). \\

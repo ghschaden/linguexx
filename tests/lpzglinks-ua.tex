@@ -1,0 +1,42 @@
+%% \lpzglist[links]: every piece of an \lpzg label is a link to its entry
+%% in the list, and never to an entry the list does not have.  Under
+%% PDF/UA-2, because a link is also a structure element, and this one
+%% opens inside the Span that carries the abbreviation's expansion.
+\input{_preamble-ua}
+%% Two keys that need care: one outside ASCII, whose anchor name is not
+%% the key itself, and one no table explains, which the list leaves out.
+\SetLeipzig{fém}{féminin}
+\SetLeipzig{10}{class ten}
+%% The contents line keeps linkcolor; the abbreviations have their own.
+\hypersetup{colorlinks,linkcolor=blue,
+            lpzgcolor=red,lpzgbordercolor=magenta}
+\pagestyle{myheadings}
+\tableofcontents
+
+%% In the heading a link; in the contents line above and in the running
+%% head of the pages that follow, none.
+\section{LKHEAD \lpzg{erg}}
+
+\markright{LKRUN \lpzg{erg}}
+LKPLAIN \lpzg{3sg.pst} LKMOD \lpzg{\textbf{m}.pl} LKNEST \lpzg{\textbf{f.du}}
+LKACC \lpzg{fém} LKUNKNOWN \lpzg{nowhere.sg} LKIGN \lpzg{loc}
+LKCLASS \lpzg{10}
+
+\ex. \gll Der Hund bellte.\\
+     the dog bark.\lpzg{prs}\\
+\glt `The dog barks.'
+
+%% \altg sets its abbreviations without a Span; they are links all the same.
+\exg. Ich sah \altg{den Mann}{die Frau}.\\
+      I saw \altg{the.\lpzg{acc} man}{the.\lpzg{acc} woman}\\
+
+\ex. LKALTN \altn{\lpzg{dat}}{\lpzg{gen}} end.
+
+\newpage
+LKLIST
+\lpzglist[links,ignore=loc]
+
+%% A second list does not take the anchors over.
+\newpage
+LKINLINE \lpzglist[links,style=inline,add=voc]
+\end{document}

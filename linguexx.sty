@@ -5708,7 +5708,95 @@
   {
     \bool_if:NTF \l__lx_sc_made_bool
       { #1 }
-      { \lx@sc@real:TF { \textsc {#1} } { \lx@sc@made:n {#1} } }
+      {
+        \bool_if:NTF \l__lx_lpzg_link_bool
+          { \lx@lpzg@pieces:n {#1} } { \lx@sc@leaf:n {#1} }
+      }
+  }
+\cs_new_protected:Npn \lx@sc@leaf:n #1
+  { \lx@sc@real:TF { \textsc {#1} } { \lx@sc@made:n {#1} } }
+%% The label piece by piece, each piece a link to its own entry in the
+%% list of abbreviations -- if a list placed an anchor for it (see
+%% \lx@lpzg@anchor:n).  The pieces are those \lx@lpzg@build looks up:
+%% split at the periods, a person digit apart from what follows it.
+%% A piece with no anchor of its own is set as a leaf with links still
+%% on, so that \textbf{m.pl}, which re-enters \lx@sc:n through the
+%% modifier, is taken apart there.
+\bool_new:N \l__lx_lpzg_link_bool    % true while \lpzg sets a linked label
+\bool_new:N \l__lx_lpzg_nolink_bool  % contents lines and running heads
+\prop_new:N \g__lx_lpzg_dest_prop    % keys with an anchor, from the .aux
+\seq_new:N  \l__lx_lpzg_piece_seq
+\tl_new:N   \l__lx_lpzg_name_tl
+\cs_new_protected:Npn \lx@lpzg@pieces:n #1
+  {
+    \seq_set_split_keep_spaces:Nnn \l__lx_lpzg_piece_seq { . } {#1}
+    \seq_map_indexed_inline:Nn \l__lx_lpzg_piece_seq
+      {
+        \int_compare:nNnT {##1} > { 1 } { \lx@sc@leaf:n { . } }
+        \tl_if_blank:nF {##2} { \lx@lpzg@piece:n {##2} }
+      }
+  }
+\cs_new_protected:Npn \lx@lpzg@piece:n #1
+  {
+    \str_set:Ne \l__lx_lpzg_key_str { \lx@lpzg@key:n {#1} }
+    \prop_if_in:NVTF \g__lx_lpzg_dest_prop \l__lx_lpzg_key_str
+      {
+        \group_begin:
+          \bool_set_false:N \l__lx_lpzg_link_bool
+          \lx@lpzg@name:
+          \lx@lpzg@linkcolor:nN { linkcolor } \l__lx_lpzg_color_tl
+          \lx@lpzg@linkcolor:nN { linkbordercolor } \l__lx_lpzg_border_tl
+          \exp_args:NV \hyperlink \l__lx_lpzg_name_tl { \lx@sc@leaf:n {#1} }
+        \group_end:
+      }
+      {
+        \regex_match:NnTF \c__lx_lpzg_person_regex {#1}
+          {
+            \tl_if_single:nTF {#1}
+              { \lx@sc@leaf:n {#1} }
+              {
+                \exp_args:Ne \lx@lpzg@piece:n { \tl_head:n {#1} }
+                \exp_args:Ne \lx@lpzg@piece:n { \tl_tail:n {#1} }
+              }
+          }
+          { \lx@sc@leaf:n {#1} }
+      }
+  }
+%% The colour of these links: \hypersetup{lpzgcolor=...} and
+%% {lpzgbordercolor=...}, beside hyperref's own citecolor and
+%% citebordercolor, and like those a linkcolor in force for one link.
+%% Unset, an abbreviation looks like any other internal link.  The keys
+%% are defined twice because hyperref reads its options with keyval under
+%% the classic drivers and with l3keys under the PDF management.
+\tl_new:N \l__lx_lpzg_color_tl
+\tl_new:N \l__lx_lpzg_border_tl
+\cs_new_protected:Npn \lx@lpzg@linkcolor:nN #1#2
+  {
+    \tl_if_empty:NF #2
+      { \exp_args:Ne \hypersetup { #1 = { \exp_not:V #2 } } }
+  }
+\AddToHook { package / hyperref / after }
+  {
+    \define@key { Hyp } { lpzgcolor }
+      { \tl_set:Nn \l__lx_lpzg_color_tl {#1} }
+    \define@key { Hyp } { lpzgbordercolor }
+      { \tl_set:Nn \l__lx_lpzg_border_tl {#1} }
+    \keys_define:nn { hyp }
+      {
+        lpzgcolor       .tl_set:N = \l__lx_lpzg_color_tl ,
+        lpzgbordercolor .tl_set:N = \l__lx_lpzg_border_tl ,
+      }
+  }
+%% The anchor's name: the key in \l__lx_lpzg_key_str as hex digits.  Made
+%% from the key and not from a serial, so that an .aux one run behind can
+%% miss a link but never aim one at the wrong entry; and in hex because a
+%% key may hold anything, and a destination name may not.
+\cs_generate_variant:Nn \str_set_convert:Nnnn { NV }
+\cs_new_protected:Npn \lx@lpzg@name:
+  {
+    \str_set_convert:NVnn \l__lx_lpzg_name_tl \l__lx_lpzg_key_str
+      { } { utf8 / hex }
+    \tl_put_left:Nn \l__lx_lpzg_name_tl { lpzg. }
   }
 %% The redefinitions.  Local to the label, and deliberately not a patch of
 %% \textbf & co.: outside \lpzg they are the kernel's, unchanged.  A
@@ -5740,6 +5828,33 @@
 %% the reason \lpzg can redefine anything at all.
 \cs_new_protected:Npn \lx@lpzg@print:n #1
   { \group_begin: \lx@sc@modifiers: \lx@sc:n {#1} \group_end: }
+%% The same with links.  There is none in the list's own labels
+%% (\l__lx_lpzg_norecord_bool), in a contents line, where hyperref already
+%% makes the whole line one, or in a running head, which is an artifact.
+\cs_new_protected:Npn \lx@lpzg@print@linked:n #1
+  {
+    \group_begin:
+      \bool_lazy_any:nF
+        {
+          { \l__lx_lpzg_norecord_bool }
+          { \l__lx_lpzg_nolink_bool }
+          { \prop_if_empty_p:N \g__lx_lpzg_dest_prop }
+          { ! \cs_if_exist_p:N \hyperlink }
+        }
+        { \bool_set_true:N \l__lx_lpzg_link_bool }
+      \lx@lpzg@print:n {#1}
+    \group_end:
+  }
+%% beamer sets its contents lines with commands of its own.
+\clist_map_inline:nn
+  {
+    build / page , cmd / contentsline , cmd / beamer@sectionintoc ,
+    cmd / beamer@subsectionintoc , cmd / beamer@subsubsectionintoc
+  }
+  {
+    \AddToHook { #1 / before } { \bool_set_true:N  \l__lx_lpzg_nolink_bool }
+    \AddToHook { #1 / after }  { \bool_set_false:N \l__lx_lpzg_nolink_bool }
+  }
 %% The label is PURIFIED before it is parsed.  \text_purify:n takes the
 %% markup off and leaves the letters, so \lpzg{\textbf{m}.pl} looks up m
 %% and pl exactly as \lpzg{m.pl} does.  Without it the first segment
@@ -5753,8 +5868,8 @@
     \lx@lpzg@parse:n {#1}
     \bool_if:NTF \l__lx_lpzg_any_bool
       { \lx@tag@span@exp:nn { tag = Span , E = { \l__lx_lpzg_exp_tl } }
-          { \lx@lpzg@print:n {#1} } }
-      { \lx@lpzg@print:n {#1} }
+          { \lx@lpzg@print@linked:n {#1} } }
+      { \lx@lpzg@print@linked:n {#1} }
   }
 
 %% An abbreviation may stand in a section title, and hyperref has to be
@@ -5848,6 +5963,60 @@
 \NewDocumentCommand \lpzgadd { m }
   { \clist_map_inline:nn {#1} { \lx@lpzg@record@ {##1} } }
 
+%% The targets of links: a list set with the `links' key puts an anchor on
+%% every entry and records the key in the .aux, and \lpzg links to the
+%% keys recorded there and to nothing else, so no link leads nowhere.  Of
+%% several such lists the first to print a key has its anchor.
+%%
+%% The anchor is not part of what \lpzglistentry is given, which a
+%% redefinition may measure or set in capitals: the list style places it
+%% from \makelabel, inside the \item the entry writes.  Whether this is a
+%% slide the entry can be seen on is \lx_relref_if_unseen_here:'s
+%% question, as for the examples.
+\bool_new:N \l__lx_lpzglist_links_bool
+\tl_new:N   \g__lx_lpzg_anchor_tl       % an anchor waiting for its \item
+\seq_new:N  \g__lx_lpzg_dest_aux_seq    % keys anchored on the last run
+\seq_new:N  \g__lx_lpzg_dest_new_seq    % keys anchored on this one
+\cs_new_protected:Npn \lx@lpzg@dest #1
+  {
+    \str_set:Ne \l__lx_lpzg_key_str { \lx@lpzg@key:n {#1} }
+    \prop_gput:NVn \g__lx_lpzg_dest_prop \l__lx_lpzg_key_str { }
+    \seq_gput_right:NV \g__lx_lpzg_dest_aux_seq \l__lx_lpzg_key_str
+  }
+\cs_new_protected:Npn \lx@lpzg@anchor:n #1
+  {
+    \str_set:Nn \l__lx_lpzg_key_str {#1}
+    \seq_if_in:NVF \g__lx_lpzg_dest_new_seq \l__lx_lpzg_key_str
+      {
+        \lx@lpzg@name:
+        \str_set:NV \l__lx_relref_dest_str \l__lx_lpzg_name_tl
+        \lx_relref_if_unseen_here:T
+          {
+            \tl_gset_eq:NN \g__lx_lpzg_anchor_tl \l__lx_lpzg_name_tl
+            \seq_gput_right:NV \g__lx_lpzg_dest_new_seq \l__lx_lpzg_key_str
+            \legacy_if:nT { @filesw }
+              {
+                \iow_now:Ne \@auxout
+                  { \token_to_str:N \lx@lpzg@dest { \l__lx_lpzg_key_str } }
+              }
+          }
+      }
+  }
+\cs_new_protected:Npn \lx@lpzg@anchor@place:
+  {
+    \tl_if_empty:NF \g__lx_lpzg_anchor_tl
+      {
+        \exp_args:NV \lx_relref_anchor_place:n \g__lx_lpzg_anchor_tl
+        \tl_gclear:N \g__lx_lpzg_anchor_tl
+      }
+  }
+\cs_new_protected:Npn \lx@lpzglist@label:n #1
+  { \lx@flushlabel { \lx@lpzg@anchor@place: #1 } }
+\msg_new:nnn { linguexx } { lpzglist-links }
+  {
+    \iow_char:N \\lpzglist~was~asked~for~links,~but~hyperref~is~not~loaded.
+  }
+
 \seq_new:N   \l__lx_lpzglist_seq        % the entries to print
 \seq_new:N   \l__lx_lpzglist_tmp_seq
 \seq_new:N   \l__lx_lpzglist_unknown_seq
@@ -5901,6 +6070,8 @@
           { \str_if_eq_p:Vn \l_keys_choice_tl { keep } }
       } ,
     unexplained  .default:n   = { keep } ,
+    links        .bool_set:N  = \l__lx_lpzglist_links_bool ,
+    links        .default:n   = { true } ,
     title        .tl_set:N    = \l__lx_lpzglist_title_tl ,
     titlestyle   .tl_set:N    = \l__lx_lpzglist_titlestyle_tl ,
     sep          .tl_set:N    = \l__lx_lpzglist_sep_tl ,
@@ -6023,6 +6194,12 @@
 %% format= of one list) receives text it can set, uppercase or measure.
 \cs_new_protected:Npn \lx@lpzglist@item #1
   {
+    \bool_if:NT \l__lx_lpzglist_links_bool
+      {
+        \lx@lpzg@anchor:n {#1}
+        \str_if_eq:VnT \l__lx_lpzglist_style_str { inline }
+          { \mode_leave_vertical: \lx@lpzg@anchor@place: }
+      }
     \lx@lpzglist@show:n {#1}
     \prop_get:NnNTF \g_lx_lpzg_prop {#1} \l__lx_lpzg_tl
       { \exp_args:NVV \lpzglistentry \l__lx_lpzglist_show_tl \l__lx_lpzg_tl }
@@ -6070,7 +6247,7 @@
         %% \lx@flushlabel, not \hfil: under active tagging the block code
         %% re-boxes a label flush RIGHT unless it already fills its own
         %% \labelwidth box (the same reason the example labels use it).
-        \cs_set_eq:NN \makelabel \lx@flushlabel
+        \cs_set_eq:NN \makelabel \lx@lpzglist@label:n
       }
       \seq_map_inline:Nn \l__lx_lpzglist_seq { \lx@lpzglist@item {##1} }
     \end { list }
@@ -6104,6 +6281,12 @@
       %% the list's own \lpzg calls must not enlarge the set they report on
       \bool_set_true:N \l__lx_lpzg_norecord_bool
       \keys_set:nn { lx / lpzglist } {#1}
+      \bool_lazy_and:nnT
+        { \l__lx_lpzglist_links_bool } { ! \cs_if_exist_p:N \hyperlink }
+        {
+          \msg_warning:nn { linguexx } { lpzglist-links }
+          \bool_set_false:N \l__lx_lpzglist_links_bool
+        }
       \lx@lpzglist@collect
       \bool_gset_true:N \g__lx_lpzglist_used_bool
       %% what this list accounts for: everything it prints, everything it
@@ -6131,19 +6314,27 @@
   }
 %% Anything used but not accounted for by a list means the .aux was one
 %% run behind: ask for a rerun, as \tableofcontents does.
+%% The same if the anchors are not those of the last run, which is where
+%% \lpzg took its links from -- also when the list itself is gone.
 \cs_new_protected:Npn \lx@lpzglist@checkrerun
   {
+    \bool_set_false:N \l__lx_lpzglist_rerun_bool
+    \str_if_eq:eeF
+      { \seq_use:Nn \g__lx_lpzg_dest_aux_seq { , } }
+      { \seq_use:Nn \g__lx_lpzg_dest_new_seq { , } }
+      { \bool_set_true:N \l__lx_lpzglist_rerun_bool }
     \bool_if:NT \g__lx_lpzglist_used_bool
       {
-        \bool_set_eq:NN \l__lx_lpzglist_rerun_bool \g__lx_lpzg_rerun_bool
+        \bool_if:NT \g__lx_lpzg_rerun_bool
+          { \bool_set_true:N \l__lx_lpzglist_rerun_bool }
         \seq_map_inline:Nn \g__lx_lpzg_used_seq
           {
             \seq_if_in:NnF \g__lx_lpzglist_printed_seq {##1}
               { \bool_set_true:N \l__lx_lpzglist_rerun_bool }
           }
-        \bool_if:NT \l__lx_lpzglist_rerun_bool
-          { \msg_warning:nn { linguexx } { lpzglist-rerun } }
       }
+    \bool_if:NT \l__lx_lpzglist_rerun_bool
+      { \msg_warning:nn { linguexx } { lpzglist-rerun } }
   }
 
 %%%% \lpzgcheck: consistency of the abbreviations themselves --------------
@@ -10065,9 +10256,9 @@
 %% the stack: one [c]-centred tabular; per-side extents recorded.  The hook
 %% carries the tier font (the gloss call sets \AltgTransFont) and the local
 %% \lpzg: \lx@lpzg@build parses the label without printing anything, so the
-%% abbreviation is set plain inside the stack -- each stack is a single
-%% marked-content span, with no room for a nested abbreviation Span -- but
-%% still counts as used and reaches \lpzglist like any other.
+%% abbreviation is set without a Span of its own -- the /Alt of the stack
+%% already speaks its expansion -- but still counts as used, reaches
+%% \lpzglist and links to it like any other.
 %% #2 says whether this call may hang a judgment: true for the object tier
 %% and for a solo stack, false for the gloss tier.  See the note on
 %% \__lxp_alt_setstack: for why the caller decides and this does not.
@@ -10075,7 +10266,7 @@
   {
     \__lxp_alt_build:NNnnN \l__lxp_altg_stack_box \l__lxp_altg_seq { l }
       { #1 \renewcommand \lpzg [1]
-          { \lx@lpzg@parse:n {##1} \lx@lpzg@print:n {##1} } }
+          { \lx@lpzg@parse:n {##1} \lx@lpzg@print@linked:n {##1} } }
       #2
     \dim_set:Nn \l__lxp_altg_bxht_dim { \box_ht:N \l__lxp_altg_stack_box }
     \dim_set:Nn \l__lxp_altg_bxdp_dim { \box_dp:N \l__lxp_altg_stack_box }

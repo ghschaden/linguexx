@@ -198,6 +198,7 @@ TWINS = {
 }
 DEFAULT_PASSES = 2
 PASSES = {"ua": 3, "verb-dot-ua": 3, "frontend": 3, "langsci-ua": 3, "exannot-ua": 3,
+          "lpzglinks-ua": 3, "lpzglinks-beamer": 3,
           "morphalign-ua": 3, "morphalign-mix-ua": 3, "tierlang-ua": 3, "gltlang-items-ua": 3,
           "gltlang-default-ua": 3, "commongloss-ua": 3, "commongloss-exe-ua": 3,
           "commongloss-rtl-ua": 3, "commongloss-ltr-ua": 3,
@@ -530,7 +531,7 @@ def run_document(name: str, outdir: Path = None):
                     [engine_command(engine), "-interaction=nonstopmode",
                      "-halt-on-error",
                      src.name],
-                    cwd=work, capture_output=True, text=True,
+                    cwd=work, capture_output=True, text=True, errors="replace",
                     timeout=CASE_TIMEOUT, env=env,
                 )
             except subprocess.TimeoutExpired:
@@ -853,7 +854,7 @@ def run_case(name: str, engine: str):
                     [engine_command(engine), "-interaction=nonstopmode",
                      "-halt-on-error",
                      src.name],
-                    cwd=tmp, capture_output=True, text=True,
+                    cwd=tmp, capture_output=True, text=True, errors="replace",
                     timeout=CASE_TIMEOUT, env=env,
                 )
             except subprocess.TimeoutExpired:

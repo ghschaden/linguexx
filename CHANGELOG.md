@@ -4,6 +4,13 @@ All notable changes to `linguexx`. Versions refer to the `\ProvidesPackage`
 version string.
 
 ## Unreleased
+- New: `\lpzglist[links]`, or `\lpzglistsetup{links}` for every list. With
+  `hyperref` loaded, each piece of an `\lpzg` label then links to its own
+  entry in the list: in `\lpzg{3sg.pst}`, "3", "sg" and "pst" are three
+  links. Off by default. An abbreviation the list leaves out gets no link,
+  nor does one in a table of contents or a running head. The links have a
+  colour of their own if you want one: `\hypersetup{lpzgcolor=...}`, and
+  `lpzgbordercolor` for the frames. (Suggested in issue #2.)
 - Fixed: under `[langsci]`, a reference to an item of `xlistn`, `xlisti`,
   `xlistA` or `xlistI` printed a letter whatever the item showed: "1a" for
   item "1." of example (1). `\ref` and its relatives, `\sublabel` and
