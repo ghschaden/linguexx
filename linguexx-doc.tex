@@ -3359,7 +3359,8 @@ the correct mechanism for an abbreviation --- distinct from an
 text alone.
 
 A compound label is parsed for the expansion: it is split on periods, a
-leading \texttt{1}, \texttt{2} or \texttt{3} is taken as the person, and
+leading \texttt{1}, \texttt{2} or \texttt{3} is taken as the person (unless
+another digit follows: \cs{lpzg}\marg{10} is a label of its own), and
 each piece is expanded and joined into one phrase, so \cs{lpzg}\marg{3sg.pst}
 reads ``third person singular past''. A piece not in the table below passes
 through verbatim; a label with nothing recognisable in it gets no expansion,

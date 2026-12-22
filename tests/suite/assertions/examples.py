@@ -62,6 +62,9 @@ def a_exlbr(p: Page):
     ref = [w.text for w in p.line_of(p.find("EXLBRREF"))]
     r.append(check("[1]" in ref,
                    f"a \\ref prints the same delimiters; the line reads {ref}"))
+    rng = p.line_of(p.find("EXLBRRANGE"))[1].text
+    r.append(check(rng == "[1a–b]",
+                   f"... and so does \\refrange: {rng!r}, want '[1a–b]'"))
     # The footnote series has its own pair in linguex, and so must have one
     # here: moving \ExLBr alone must not move it.
     r.append(check(label_of("EXLBRFN") == "(i)",

@@ -22,4 +22,10 @@ LPZGBODY text.
 %% at all: a warning naming a key that appears nowhere in the source.
 \exg. Er ging gestern.\\ he go.\lpzg{pres} yesterday.\lpzg{proj}\lpzg{sg.}\\
 \glt `LPZGTRANS pres is a typo for prs; proj is exempted'
+
+%% A NUMBER is not a person: noun class 10 is "10", not first person and an
+%% unknown "0".  Explained here, so that the check below has nothing to say
+%% about it; 3sg beside it is still a person and a number.
+\SetLeipzig{10}{noun class ten}
+LPZGCLASS \lpzg{10} \lpzg{3sg}
 \end{document}

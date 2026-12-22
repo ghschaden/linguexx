@@ -392,6 +392,27 @@ def a_exannot_fitbody(p: Page):
     return r
 
 
+def a_exannot_fit_reset(p: Page):
+    r"""The fit's unit is the example, not the number it prints."""
+    x = {n: p.find(f"[P{n}]").x0 for n in range(1, 6)}
+    r = [check(x[2] < x[1] - 20,
+               f"the short example has a column of its own to compare with "
+               f"({x[2]:.2f} vs {x[1]:.2f})")]
+    for n, what in ((3, "a second example (1), after a reset"),
+                    (5, "a custom-labelled example")):
+        ex = p.find("RESETSHORT" if n == 3 else "RESETCUSTOM")
+        r.append(check(x[n] < x[1] - 20,
+                       f"{what} does not take a longer example's column "
+                       f"({x[n]:.2f} vs {x[1]:.2f})"))
+        r.append(check(p.find(f"[P{n}]") in p.line_of(ex),
+                       f"[P{n}] is on its example's line"))
+    # ... nor does the short one pull the long one it shares a number with
+    r.append(check(abs(x[1] - x[4]) < 20,
+                   f"both long examples keep their column ({x[1]:.2f}, "
+                   f"{x[4]:.2f})"))
+    return r
+
+
 def a_exannot_beamer(p: Page):
     r"""\exannot in a beamer deck, which is where it was reported from.
 
@@ -856,6 +877,11 @@ def a_lpzgcheck(p: Page):
                    f"sg is still recorded once from \\lpzg{{sg.}}; got {used}"))
     r.append(check("" not in used,
                    f"no empty key is written to the .aux; got {used}"))
+    # only a LONE 1, 2 or 3 is a person: "10" is one key, "3sg" two
+    r.append(check("10" in used and "0" not in used and "1" not in used,
+                   f"\\lpzg{{10}} is looked up whole; got {used}"))
+    r.append(check("3" in used and "3sg" not in used,
+                   f"\\lpzg{{3sg}} is still a person and a number; got {used}"))
     # the document still typeset
     for tok in ("LPZGBODY", "LPZGTRANS"):
         r.append(check(p.find(tok) is not None, f"typeset: {tok}"))

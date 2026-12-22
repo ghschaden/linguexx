@@ -3,6 +3,23 @@
 All notable changes to `linguexx`. Versions refer to the `\ProvidesPackage`
 version string.
 
+## Unreleased
+- Fixed: under `[langsci]`, a reference to an item of `xlistn`, `xlisti`,
+  `xlistA` or `xlistI` printed a letter whatever the item showed: "1a" for
+  item "1." of example (1). `\ref` and its relatives, `\sublabel` and
+  `\refrange` now print the item's own number, as langsci-gb4e does ("11",
+  "1i", "1A", "1I"). References in existing documents that use these
+  environments change accordingly.
+- Fixed: `\lpzg{10}` (a noun class, say) was read aloud as "first person
+  0", and `\lpzgcheck` reported an unknown "0". A leading 1, 2 or 3 is now
+  the person only if no other digit follows; `\lpzg{10}` is one label,
+  which `\SetLeipzig` can explain.
+- Fixed: `\ExAnnotFit` gave two examples one column when they showed the
+  same number (after a counter reset, so in every chapter under `[legacy]`)
+  or when one had a custom label, `\ex.[(X)]`.
+- Fixed: `\refrange` printed parentheses where the document had set other
+  brackets with `\ExLBr` and `\ExRBr`.
+
 ## 1.5.1
 - Fixed: `\counterwithout{ExNo}{chapter}`, which a document ported from
   linguex writes to number its examples through the book, stripped the

@@ -1,0 +1,26 @@
+%% \ExAnnotFit when two examples show one number, or one shows none.
+%%
+%% The unit of the fit is the example.  It used to be found by the PRINTED
+%% number, which a reset hands out twice ([legacy] resets at every chapter)
+%% and a custom label does not step at all: a short example then shared the
+%% column of a long one somewhere else in the document.  Nothing about it is
+%% an error, the column is merely another one.
+%%
+%% Each pair is a long example and a short one that must NOT take its
+%% column.  RESETALONE is the reference: the same short text, sharing its
+%% number with nothing.
+\input{_preamble}
+\ExAnnotFit
+\begin{document}
+\ex. RESETLONG que Pierre est fatigué depuis mardi soir\exannot{[P1]}
+
+\ex. RESETALONE short\exannot{[P2]}
+
+\setcounter{ExNo}{0}
+\ex. RESETSHORT short\exannot{[P3]}
+
+\ex. RESETHOST que Pierre est fatigué depuis mardi soir\exannot{[P4]}
+
+\ex.[(X)] RESETCUSTOM short\exannot{[P5]}
+
+\end{document}

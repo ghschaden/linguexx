@@ -454,17 +454,17 @@
   \renewcommand{\theFnExNo}{\protect\theFnExLBr\roman{FnExNo}\protect\theFnExRBr}%
   \renewcommand{\theSubExNo}{%
     \hbox{\if@noftnote\protect\theExLBr\lx@refbase@main\firstrefdash
-        \Exalph{SubExNo}\protect\theExRBr
+        \lx@sub@num\protect\theExRBr
       \else
         \protect\theFnExLBr\lx@refbase@fn\firstrefdash%
-        \Exalph{SubExNo}\protect\theFnExRBr
+        \lx@sub@num\protect\theFnExRBr
       \fi}}%
   \renewcommand{\theSubSubExNo}{%
     \hbox{\if@noftnote\protect\theExLBr%
-            \lx@refbase@main\firstrefdash\Exalph{SubExNo}\secondrefdash
-               \Exroman{SubSubExNo}\protect\theExRBr%
+            \lx@refbase@main\firstrefdash\lx@sub@num\secondrefdash
+               \lx@subsub@num\protect\theExRBr%
       \else\protect\theFnExLBr\lx@refbase@fn\firstrefdash
-                \Exalph{SubExNo}\secondrefdash\Exroman{SubSubExNo}\protect\theFnExRBr\fi}}%
+                \lx@sub@num\secondrefdash\lx@subsub@num\protect\theFnExRBr\fi}}%
   \def\lx@labelExNo{\theExNo}%
   \def\lx@labelFnExNo{\theFnExNo}%
   \def\lx@labelCustom##1{\if@noftnote\protect\theExLBr##1\protect\theExRBr
@@ -474,14 +474,14 @@
   \renewcommand{\theExNo}{\arabic{ExNo}}%
   \renewcommand{\theFnExNo}{\roman{FnExNo}}%
   \renewcommand{\theSubExNo}{%
-    \hbox{\if@noftnote\lx@refbase@main\firstrefdash\Exalph{SubExNo}%
-      \else\lx@refbase@fn\firstrefdash\Exalph{SubExNo}\fi}}%
+    \hbox{\if@noftnote\lx@refbase@main\firstrefdash\lx@sub@num%
+      \else\lx@refbase@fn\firstrefdash\lx@sub@num\fi}}%
   \renewcommand{\theSubSubExNo}{%
     \hbox{\if@noftnote
-            \lx@refbase@main\firstrefdash\Exalph{SubExNo}\secondrefdash
-              \Exroman{SubSubExNo}%
-      \else \lx@refbase@fn\firstrefdash\Exalph{SubExNo}\secondrefdash
-              \Exroman{SubSubExNo}\fi}}%
+            \lx@refbase@main\firstrefdash\lx@sub@num\secondrefdash
+              \lx@subsub@num%
+      \else \lx@refbase@fn\firstrefdash\lx@sub@num\secondrefdash
+              \lx@subsub@num\fi}}%
   \def\lx@labelExNo{\protect\theExLBr\theExNo\protect\theExRBr}%
   \def\lx@labelFnExNo{\protect\theFnExLBr\theFnExNo\protect\theFnExRBr}%
   \def\lx@labelCustom##1{##1}}
@@ -3341,8 +3341,14 @@
 %% other is a defect no rendering shows and veraPDF does not reject,
 %% because /ListNumbering /LowerRoman on a list printing "A." is
 %% well-formed PDF and simply false.
-\def\lx@sublabel{\SubExLBr\Exalph{SubExNo}\lx@dir@labelsep\SubExRBr}
-\def\lx@subsublabel{\SubSubExLBr\Exroman{SubSubExNo}\lx@dir@labelsep\SubSubExRBr}
+%%
+%% The number inside the label has a name of its own, because \ref
+%% (\theSubExNo, \theSubSubExNo) and \sublabel print it too: with the
+%% letter written out there, item "1." of an \xlistn was referred to as "a".
+\def\lx@sub@num{\Exalph{SubExNo}}
+\def\lx@subsub@num{\Exroman{SubSubExNo}}
+\def\lx@sublabel{\SubExLBr\lx@sub@num\lx@dir@labelsep\SubExRBr}
+\def\lx@subsublabel{\SubSubExLBr\lx@subsub@num\lx@dir@labelsep\SubSubExRBr}
 \def\lx@sub@olclass{lxOLalpha}
 \def\lx@subsub@olclass{lxOLroman}
 \def\lx@subitem@core{%
@@ -3873,9 +3879,13 @@
 %% \lx@xlist@style takes the numbering command, the attribute class and the
 %% two delimiters, and sets both levels: which of the two is used depends on
 %% the depth the environment opens at, and only the one used has any effect.
+%% Except on the letter's own number, which a reference from inside the
+%% second level still prints ("3b-1"): a variant opened there leaves it be.
 \def\lx@xlist@style#1#2#3#4{%
-  \def\lx@sublabel{#3#1{SubExNo}\lx@dir@labelsep#4}%
-  \def\lx@subsublabel{#3#1{SubSubExNo}\lx@dir@labelsep#4}%
+  \ifnum\lx@subdepth=\z@ \def\lx@sub@num{#1{SubExNo}}\fi
+  \def\lx@subsub@num{#1{SubSubExNo}}%
+  \def\lx@sublabel{#3\lx@sub@num\lx@dir@labelsep#4}%
+  \def\lx@subsublabel{#3\lx@subsub@num\lx@dir@labelsep#4}%
   \def\lx@sub@olclass{#2}\def\lx@subsub@olclass{#2}}
 \def\lx@xlist@env#1#2#3#4{%
   \lx@nomix@dot{a numbering variant of \string\begin{xlist}}%
@@ -5531,7 +5541,7 @@
 %% number (3sg), and further categories are separated by a period
 %% (3sg.nom).  The whole label is typeset once in small caps; for the
 %% spoken expansion (/E) it is parsed into pieces -- each period-separated
-%% segment, with any leading 1/2/3 peeled off as a person -- and each
+%% segment, with a leading 1/2/3 peeled off as a person -- and each
 %% piece is expanded from the table.  Pieces not in the table pass through
 %% verbatim; if nothing at all expands, no /E is emitted (the small caps
 %% stand alone, exactly as for a truly unknown label).
@@ -5553,15 +5563,12 @@
         \exp_args:NV \lx@lpzg@append \l__lx_lpzg_tl }
       { \lx@lpzg@append {#1} }
   }
+%% A person digit is 1, 2 or 3 with no digit after it: \lpzg{10}, a noun
+%% class, was announced as "first person 0".
+\regex_const:Nn \c__lx_lpzg_person_regex { \A [123] (?: \D | \Z ) }
 \cs_new_protected:Npn \lx@lpzg@seg #1
   {
-    \str_set:Ne \l__lx_lpzg_rest_str { \str_head:n {#1} }
-    \bool_lazy_any:nTF
-      {
-        { \str_if_eq_p:Vn \l__lx_lpzg_rest_str { 1 } }
-        { \str_if_eq_p:Vn \l__lx_lpzg_rest_str { 2 } }
-        { \str_if_eq_p:Vn \l__lx_lpzg_rest_str { 3 } }
-      }
+    \regex_match:NnTF \c__lx_lpzg_person_regex {#1}
       {
         \exp_args:Ne \lx@lpzg@lookup { \str_head:n {#1} }
         \str_set:Ne \l__lx_lpzg_rest_str { \str_tail:n {#1} }
@@ -10386,8 +10393,8 @@
   \if@filesw
     \ifcase\lx@subdepth
       % main level: no sub-label, \lx@subletter falls back to \pref
-    \or \lx@writesub{#1}{\Exalph{SubExNo}}%
-    \or \lx@writesub{#1}{\Exroman{SubSubExNo}}%
+    \or \lx@writesub{#1}{\lx@sub@num}%
+    \or \lx@writesub{#1}{\lx@subsub@num}%
     \fi
   \fi}
 \newcommand\lx@subletter[1]{%
@@ -10397,7 +10404,7 @@
     \pref{#1}%
   \fi}
 \newcommand\prefrange[2]{\lx@refcheck@label{prefrange}{#1}\pref{#1}\rangedash\lx@subletter{#2}}
-\newcommand\refrange[2]{(\prefrange{#1}{#2})}
+\newcommand\refrange[2]{\theExLBr\prefrange{#1}{#2}\theExRBr}
 %% Spelt with \pref and the delimiters rather than with \ref, so that the
 %% two full references it prints are parenthesised under \ExBareRefs too:
 %% what \Refrange promises is "(2)--(3)", not "whatever \ref gives, twice".
@@ -10812,19 +10819,12 @@
   }
 
 %% The group.  One top-level example and everything under it, keyed by the
-%% counter rather than by \theExNo: \theExNo carries \theExLBr and
-%% \theExRBr, which an \edef writing the .aux expands to "(1)" and a
-%% \csname reading it back does not expand at all, so the two spellings of
-%% one key never met.  Footnote examples are their own series and get their
-%% own keys, or a footnote's group would be merged with the main-text
-%% example it hangs off.
-%% \if@noftnote is TRUE outside a footnote -- it reads "no footnote here",
-%% not "in a footnote".  Both branches were once the other way round, and
-%% the symptom was not an error: every group keyed itself "f0" and the
-%% whole document shared one column, which looks like a deliberate design
-%% rather than like a bug.
-\cs_new:Npn \lx@annot@group
-  { \if@noftnote m \int_use:N \c@ExNo \else f \int_use:N \c@FnExNo \fi }
+%% stem of its hyperref anchor: one per example, footnote and
+%% custom-labelled ones included, and the same on every overlay slide.  Not
+%% by the printed number, which a reset (every chapter, under [legacy])
+%% hands out twice and a custom label does not step: two examples then
+%% shared one column (tests/exannot-fit-reset.tex).
+\cs_new:Npn \lx@annot@group { \lx@Hexstem }
 \ExplSyntaxOff
 
 %% ---- what the .aux carries ----------------------------------------------

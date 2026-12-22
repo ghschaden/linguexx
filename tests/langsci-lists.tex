@@ -29,4 +29,22 @@
 \ex LLAFTER a second host.
  \begin{xlist} \ex LLAGAIN back to the default numbering. \end{xlist}
 \end{exe}
+
+%% A reference names the item by the number the page shows: "31" for item
+%% "1." of example (3), as langsci-gb4e has it, never "3a".  The second
+%% half is a variant INSIDE a lettered list, where only the inner level
+%% takes the variant's numbering and the enclosing letter stays a letter.
+\begin{exe}
+\ex LLREFHOST a third host.
+ \begin{xlistn} \ex\sublabel{ll:n1} One. \ex\sublabel{ll:n2} Two. \end{xlistn}
+ \begin{xlisti} \ex One. \ex\sublabel{ll:i2} Two. \end{xlisti}
+ \begin{xlistA} \ex One. \ex\sublabel{ll:A2} Two. \end{xlistA}
+ \begin{xlistI} \ex One. \ex\sublabel{ll:I2} Two. \end{xlistI}
+ \begin{xlist} \ex One. \ex Two.
+  \begin{xlistn} \ex\sublabel{ll:bn1} One. \ex\sublabel{ll:bn2} Two. \end{xlistn}
+ \end{xlist}
+\end{exe}
+
+LLREFS \ref{ll:n2} \ref{ll:i2} \ref{ll:A2} \ref{ll:I2} \ref{ll:bn2}
+\refrange{ll:n1}{ll:n2} \refrange{ll:bn1}{ll:bn2} LLREFSEND
 \end{document}

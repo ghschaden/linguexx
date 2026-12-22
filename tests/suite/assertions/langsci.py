@@ -321,6 +321,13 @@ def a_langsci_lists(p: Page):
                    f"a variant does not leak into the next list; the plain "
                    f"xlist after five of them prints "
                    f"{label_of('LLAGAIN')!r}"))
+    # ... and a reference says what the page says.
+    words = [w.text for w in p.words]
+    refs = words[words.index("LLREFS") + 1:words.index("LLREFSEND")]
+    want = ["32", "3ii", "3B", "3II", "3b-2", "(31–2)", "(3b-1–2)"]
+    r.append(check(refs == want,
+                   f"a reference to a variant's item prints that item's own "
+                   f"number; got {refs}, want {want}"))
     return r
 
 
