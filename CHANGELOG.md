@@ -4,10 +4,9 @@ All notable changes to `linguexx`. Versions refer to the `\ProvidesPackage`
 version string.
 
 ## Unreleased
-- New: `\lpzglist[links]`, or `\lpzglistsetup{links}` for every list. With
-  `hyperref` loaded, each piece of an `\lpzg` label then links to its own
-  entry in the list: in `\lpzg{3sg.pst}`, "3", "sg" and "pst" are three
-  links. Off by default. An abbreviation the list leaves out gets no link,
+- New: the package option `[lpzglinks]`. With `hyperref` loaded, each piece
+  of an `\lpzg` label then links to its own entry in `\lpzglist`: in `\lpzg{3sg.pst}`, "3", "sg" and "pst" are three
+  links. Without the option nothing changes. An abbreviation the list leaves out gets no link,
   nor does one in a table of contents or a running head. The links have a
   colour of their own if you want one: `\hypersetup{lpzgcolor=...}`, and
   `lpzgbordercolor` for the frames. (Suggested in issue #2.)

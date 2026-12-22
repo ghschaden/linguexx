@@ -958,7 +958,7 @@ def a_lpzglist(p: Page):
     tail = _band_lines(p, custom.y1, max(w.y1 for w in p.words) + 1)
     r.append(check(bool(tail) and " ".join(w.text for w in tail[0]) == "sg = singular",
                    f"format= drives the entry: {tail[0] if tail else None}"))
-    r.append(check("was asked for links, but hyperref is not" in
+    r.append(check("'lpzglinks' does nothing: hyperref is not" in
                    " ".join(p.log.split()),
                    "links without hyperref is reported"))
     return r
@@ -990,7 +990,7 @@ def _link_borders(p: Page):
 
 
 def a_lpzglinks_ua(p: Page):
-    r"""\lpzglist[links]: each piece of a label links to its own entry.
+    r"""[lpzglinks]: each piece of a label links to its own entry.
 
     The links are read out of the file, with the page each one lands on: a
     missing destination is not an error, so a link that merely exists
@@ -1036,6 +1036,20 @@ def a_lpzglinks_ua(p: Page):
                    "the first pass asks for a rerun"))
     r.append(check("Abbreviation list out of date" not in p.log,
                    "the converged run does not"))
+    return r
+
+
+def a_lpzglinks_off(p: Page):
+    r"""colorlinks alone does nothing to \lpzg: [lpzglinks] is the switch."""
+    texts = [w.text for w in p.words]
+    ref = p.words[texts.index("LKREF") + 1]
+    label = p.words[texts.index("LKPLAIN") + 1]
+    r = [check(not _lpzg_links(p) and "lx@lpzg@dest" not in p.aux,
+               f"no links and no anchors; got {dict(_lpzg_links(p))}")]
+    for word, want, what in ((label, (0, 0, 0), "an abbreviation"),
+                             (ref, (0, 0, 255), "a reference")):
+        rgb = ink_colour(p.path, word)
+        r.append(check(rgb == want, f"{what} is set in {want}; got {rgb}"))
     return r
 
 

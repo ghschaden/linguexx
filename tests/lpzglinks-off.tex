@@ -1,0 +1,12 @@
+%% hyperref and colorlinks without [lpzglinks]: the abbreviations are
+%% printed as ever, no link and no colour, even where lpzgcolor is set.
+\input{_preamble}
+\usepackage[colorlinks,linkcolor=blue]{hyperref}
+\hypersetup{lpzgcolor=red}
+\begin{document}
+\ex. \label{dog} LKPLAIN \lpzg{sg} and \altn{\lpzg{dat}}{\lpzg{gen}}.
+
+LKREF \ref{dog}
+
+\lpzglist
+\end{document}

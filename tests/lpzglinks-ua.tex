@@ -1,7 +1,8 @@
-%% \lpzglist[links]: every piece of an \lpzg label is a link to its entry
+%% [lpzglinks]: every piece of an \lpzg label is a link to its entry
 %% in the list, and never to an entry the list does not have.  Under
 %% PDF/UA-2, because a link is also a structure element, and this one
 %% opens inside the Span that carries the abbreviation's expansion.
+\PassOptionsToPackage{lpzglinks}{linguexx}
 \input{_preamble-ua}
 %% Two keys that need care: one outside ASCII, whose anchor name is not
 %% the key itself, and one no table explains, which the list leaves out.
@@ -34,9 +35,9 @@ LKCLASS \lpzg{10}
 
 \newpage
 LKLIST
-\lpzglist[links,ignore=loc]
+\lpzglist[ignore=loc]
 
 %% A second list does not take the anchors over.
 \newpage
-LKINLINE \lpzglist[links,style=inline,add=voc]
+LKINLINE \lpzglist[style=inline,add=voc]
 \end{document}

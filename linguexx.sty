@@ -61,6 +61,11 @@
 %%   [norelreflinks]: print the number and never the link, as linguex
 %%           did.  For a document that wants its own \hyperref wrapper
 %%           around these, or none at all.
+%%
+%% LINKED ABBREVIATIONS:
+%%   [lpzglinks]: with hyperref loaded, every \lpzg links to its entry in
+%%           \lpzglist.  Off unless asked for: hyperref's own options,
+%%           colorlinks among them, never turn it on.
 \newif\iflx@lazy
 \newif\iflx@gbfour
 \newif\iflx@langsci
@@ -87,13 +92,14 @@
 \newif\iflx@legacy
 \newif\iflx@phantomalign
 \newif\iflx@relreflinks \lx@relreflinkstrue
+\newif\iflx@lpzglinks
 %% The options are declared with the kernel's key interface rather than
 %% \DeclareOption, which is where the four \keys_define:nn sets further
 %% down the file already are.  Three things about that are deliberate.
 %%
 %% VALUELESS, and a value is an ERROR rather than something ignored.
 %% Every option here is a switch, and the spellings this package accepts
-%% are exactly the eleven names below -- [legacy], never [legacy=true].
+%% are exactly the twelve names below -- [legacy], never [legacy=true].
 %% Declaring them with .code:n and an empty .default:n is what keeps it
 %% that way: the key interface would otherwise hand a document
 %% [legacy=false] and set the switch anyway, reading the value as
@@ -162,6 +168,8 @@
   norelreflinks   .code:n    = {\lx@opt@bare{norelreflinks}{#1}%
                                 \lx@relreflinksfalse},
   norelreflinks   .default:n = {},
+  lpzglinks       .code:n    = {\lx@opt@bare{lpzglinks}{#1}\lx@lpzglinkstrue},
+  lpzglinks       .default:n = {},
 }
 %% An unknown option WARNS and is ignored, as \DeclareOption* did here --
 %% not the error the key interface would raise by itself.  A document
@@ -5722,6 +5730,7 @@
 %% A piece with no anchor of its own is set as a leaf with links still
 %% on, so that \textbf{m.pl}, which re-enters \lx@sc:n through the
 %% modifier, is taken apart there.
+\bool_new:N \g__lx_lpzg_links_bool   % [lpzglinks] and hyperref present
 \bool_new:N \l__lx_lpzg_link_bool    % true while \lpzg sets a linked label
 \bool_new:N \l__lx_lpzg_nolink_bool  % contents lines and running heads
 \prop_new:N \g__lx_lpzg_dest_prop    % keys with an anchor, from the .aux
@@ -5838,8 +5847,7 @@
         {
           { \l__lx_lpzg_norecord_bool }
           { \l__lx_lpzg_nolink_bool }
-          { \prop_if_empty_p:N \g__lx_lpzg_dest_prop }
-          { ! \cs_if_exist_p:N \hyperlink }
+          { ! \g__lx_lpzg_links_bool }
         }
         { \bool_set_true:N \l__lx_lpzg_link_bool }
       \lx@lpzg@print:n {#1}
@@ -5963,17 +5971,16 @@
 \NewDocumentCommand \lpzgadd { m }
   { \clist_map_inline:nn {#1} { \lx@lpzg@record@ {##1} } }
 
-%% The targets of links: a list set with the `links' key puts an anchor on
-%% every entry and records the key in the .aux, and \lpzg links to the
-%% keys recorded there and to nothing else, so no link leads nowhere.  Of
-%% several such lists the first to print a key has its anchor.
+%% The targets of links: under [lpzglinks] a list puts an anchor on every
+%% entry and records the key in the .aux, and \lpzg links to the keys
+%% recorded there and to nothing else, so no link leads nowhere.  Of
+%% several lists the first to print a key has its anchor.
 %%
 %% The anchor is not part of what \lpzglistentry is given, which a
 %% redefinition may measure or set in capitals: the list style places it
 %% from \makelabel, inside the \item the entry writes.  Whether this is a
 %% slide the entry can be seen on is \lx_relref_if_unseen_here:'s
 %% question, as for the examples.
-\bool_new:N \l__lx_lpzglist_links_bool
 \tl_new:N   \g__lx_lpzg_anchor_tl       % an anchor waiting for its \item
 \seq_new:N  \g__lx_lpzg_dest_aux_seq    % keys anchored on the last run
 \seq_new:N  \g__lx_lpzg_dest_new_seq    % keys anchored on this one
@@ -6012,9 +6019,16 @@
   }
 \cs_new_protected:Npn \lx@lpzglist@label:n #1
   { \lx@flushlabel { \lx@lpzg@anchor@place: #1 } }
-\msg_new:nnn { linguexx } { lpzglist-links }
+\msg_new:nnn { linguexx } { lpzglinks }
+  { The~option~'lpzglinks'~does~nothing:~hyperref~is~not~loaded. }
+\legacy_if:nT { lx@lpzglinks }
   {
-    \iow_char:N \\lpzglist~was~asked~for~links,~but~hyperref~is~not~loaded.
+    \AddToHook { begindocument }
+      {
+        \cs_if_exist:NTF \hyperlink
+          { \bool_gset_true:N \g__lx_lpzg_links_bool }
+          { \msg_warning:nn { linguexx } { lpzglinks } }
+      }
   }
 
 \seq_new:N   \l__lx_lpzglist_seq        % the entries to print
@@ -6070,8 +6084,6 @@
           { \str_if_eq_p:Vn \l_keys_choice_tl { keep } }
       } ,
     unexplained  .default:n   = { keep } ,
-    links        .bool_set:N  = \l__lx_lpzglist_links_bool ,
-    links        .default:n   = { true } ,
     title        .tl_set:N    = \l__lx_lpzglist_title_tl ,
     titlestyle   .tl_set:N    = \l__lx_lpzglist_titlestyle_tl ,
     sep          .tl_set:N    = \l__lx_lpzglist_sep_tl ,
@@ -6194,7 +6206,7 @@
 %% format= of one list) receives text it can set, uppercase or measure.
 \cs_new_protected:Npn \lx@lpzglist@item #1
   {
-    \bool_if:NT \l__lx_lpzglist_links_bool
+    \bool_if:NT \g__lx_lpzg_links_bool
       {
         \lx@lpzg@anchor:n {#1}
         \str_if_eq:VnT \l__lx_lpzglist_style_str { inline }
@@ -6281,12 +6293,6 @@
       %% the list's own \lpzg calls must not enlarge the set they report on
       \bool_set_true:N \l__lx_lpzg_norecord_bool
       \keys_set:nn { lx / lpzglist } {#1}
-      \bool_lazy_and:nnT
-        { \l__lx_lpzglist_links_bool } { ! \cs_if_exist_p:N \hyperlink }
-        {
-          \msg_warning:nn { linguexx } { lpzglist-links }
-          \bool_set_false:N \l__lx_lpzglist_links_bool
-        }
       \lx@lpzglist@collect
       \bool_gset_true:N \g__lx_lpzglist_used_bool
       %% what this list accounts for: everything it prints, everything it

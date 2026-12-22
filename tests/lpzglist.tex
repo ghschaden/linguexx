@@ -1,3 +1,5 @@
+% without hyperref: a warning, and the lists as if not asked for
+\PassOptionsToPackage{lpzglinks}{linguexx}
 \input{_preamble}
 \SetLeipzig{obv}{obviative}
 % A key that is not ASCII.  Its normal form is a STRING, which under
@@ -32,8 +34,7 @@ Prose: \lpzg{obv} and \lpzg{fém} and \lpzg{NOWHERE}.  \lpzgadd{voc}
 
 INLINELIST \lpzglist[style=inline,sort=false,title={},ignore={3,def,nom}]
 
-% links without hyperref: a warning, and the list as if not asked for
 CUSTOMLIST
-\lpzglist[links,format={\item[\textsc{#1}] = #2},
+\lpzglist[format={\item[\textsc{#1}] = #2},
           ignore={3,acc,def,f\'em,nom,obv,pl,prs,pst,voc}]
 \end{document}
