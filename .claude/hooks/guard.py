@@ -317,7 +317,11 @@ def earns_stamp(cmd, out):
     if re.search(r"\s--dev\b|LINGUEXX_DEV=1", cmd):
         return False                    # the stamp is about the release
                                         # formats (runtests.DEV_ENV)
-    return "All green." in out
+    # The result line and not just the verdict: the source of runtests.py
+    # contains "All green." too, so `cat tests/runtests.py` earned a stamp.
+    return bool(re.search(r"^(\d+)/\1 assertions passed across 3 engine",
+                          out, re.M)
+                and re.search(r"^All green\.$", out, re.M))
 
 
 def post_tool(ev):

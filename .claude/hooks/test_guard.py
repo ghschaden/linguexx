@@ -130,6 +130,9 @@ def stamp_cases():
         ("lxx verify stamps itself",
          "cd x && .claude/tools/lxx verify && python3 tests/runtests.py",
          green, False),
+        # reading the runner is not running it, and its source says it all
+        ("the runner's own source", "cat tests/runtests.py",
+         (ROOT / "tests/runtests.py").read_text(encoding="utf-8"), False),
         ("no suite at all", "echo All green.", "All green.\n", False),
         # the -dev formats prove nothing about the release ones, even if a
         # future wording slipped "All green." back into the output
