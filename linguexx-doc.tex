@@ -47,8 +47,8 @@
 \ExParenRefs
 \usepackage[colorlinks,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
 % The manual shows the linked abbreviations on itself: every \lpzg leads to
-% the list in the section on \lpzglist.
-\hypersetup{lpzgcolor=teal}
+% the list in the section on \lpzglist, in the colour of the text around it.
+\hypersetup{lpzgcolor=black}
 
 % A manual about macros is mostly prose carrying unbreakable \texttt runs:
 % \cs{DeclareJudgment}\marg{command}\marg{mark} is one ~200pt token with no
@@ -1287,14 +1287,14 @@ colour of their own. \opt{lpzgcolor} and \opt{lpzgbordercolor} are options
 of \cs{hypersetup}, to be used once both packages are loaded, and work as
 \pkg{hyperref}'s \opt{citecolor} and \opt{citebordercolor} do: the first
 colours the text under \opt{colorlinks}, the second the frame without it.
-This manual has the links turned on, in teal, so every abbreviation in the
+This manual has the links turned on, in black, so every abbreviation in the
 example below leads to the list in section~\ref{sec:lpzglist}:
 
 \begin{code}
 % in the preamble
 \usepackage[lpzglinks]{linguexx}
 \usepackage{hyperref}
-\hypersetup{colorlinks, lpzgcolor=teal}
+\hypersetup{colorlinks, lpzgcolor=black}
 % in the text
 \exg. Ich sah \altg{den Mann}{die Frau}.\\
       I see.\lpzg{1sg.pst} \altg{the.\lpzg{acc} man}{the.\lpzg{acc} woman}\\
